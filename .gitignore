@@ -43,3 +43,8 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# notas locales con credenciales: nunca al repo
+*[Cc]redencial*
+*[Cc]redential*
+*.secret*
