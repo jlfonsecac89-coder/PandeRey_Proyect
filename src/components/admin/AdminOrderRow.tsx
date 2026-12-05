@@ -78,7 +78,8 @@ export function AdminOrderRow({
     null,
   );
   const [pickupState, pickupAction, pickupPending] = useActionState<OrderActionState, FormData>(
-    (_prev, formData) => confirmPickup(order.id, String(formData.get("receipt_number") || "")),
+    (_prev, formData) =>
+      confirmPickup(order.id, String(formData.get("pickup_code") || ""), String(formData.get("receipt_number") || "")),
     null,
   );
   const [returnState, returnAction, returnPending] = useActionState<OrderActionState, FormData>(
@@ -269,6 +270,17 @@ export function AdminOrderRow({
 
           {order.status === "ready_for_pickup" && !isCampaign && (
             <form action={pickupAction} className="space-y-1">
+              <input
+                name="pickup_code"
+                required
+                inputMode="numeric"
+                pattern="\d{6}"
+                maxLength={6}
+                autoComplete="off"
+                placeholder="Código de retiro"
+                aria-label="Código de retiro del cliente"
+                className="w-28 rounded-md border border-charcoal-border bg-background px-1.5 py-1 text-xs outline-none focus:border-gold"
+              />
               {!invoicingEnabled && (
                 <input
                   name="receipt_number"

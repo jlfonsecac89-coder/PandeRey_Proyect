@@ -44,6 +44,7 @@ export async function createOrderPreference(params: {
   shippingCost: number;
   discountTotal?: number;
   payerEmail?: string;
+  expiresInMinutes?: number;
 }) {
   const client = getMercadoPagoClient();
   const preference = new Preference(client);
@@ -87,6 +88,12 @@ export async function createOrderPreference(params: {
       },
       auto_return: isPublicHttps ? "approved" : undefined,
       notification_url: `${siteUrl}/api/webhooks/mercadopago`,
+      ...(params.expiresInMinutes
+        ? {
+            expires: true,
+            expiration_date_to: new Date(Date.now() + params.expiresInMinutes * 60_000).toISOString(),
+          }
+        : {}),
     },
   });
 

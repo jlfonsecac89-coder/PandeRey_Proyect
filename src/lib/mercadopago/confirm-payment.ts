@@ -1,4 +1,5 @@
 import "server-only";
+import * as Sentry from "@sentry/nextjs";
 import { Payment } from "mercadopago";
 import { getMercadoPagoClient } from "./client";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -52,6 +53,30 @@ export async function confirmPayment(mpPaymentId: string): Promise<ConfirmPaymen
   // duplicar toda la lógica de validación de firma/idempotencia.
   const isResend = rawReference.endsWith(RESEND_SUFFIX);
   const orderId = isResend ? rawReference.slice(0, -RESEND_SUFFIX.length) : rawReference;
+
+  // Un pago solo confirma su pedido si cubre exactamente el total y en CLP: si
+  // no, cualquiera con acceso a crear cobros en la cuenta podría marcar un
+  // pedido como pagado con $1 apuntando su external_reference al pedido.
+  // El reenvío (`:resend`) cobra un costo propio y no se compara con el total.
+  if (!isResend) {
+    const { data: target } = await supabase
+      .from("orders")
+      .select("total, currency")
+      .eq("id", orderId)
+      .maybeSingle();
+    const paidAmount = Math.round(Number(data.transaction_amount ?? 0));
+    const expectedAmount = Math.round(Number(target?.total ?? NaN));
+    const currencyOk = (data.currency_id ?? "CLP") === (target?.currency ?? "CLP");
+    if (!target || paidAmount !== expectedAmount || !currencyOk) {
+      Sentry.captureMessage("Pago de Mercado Pago no coincide con el pedido", {
+        level: "error",
+        extra: { orderId, mpPaymentId: String(data.id), paidAmount, expectedAmount, currency: data.currency_id },
+      });
+      // ok: true para que Mercado Pago no reintente sin fin: el pago queda sin
+      // aplicar y el gerente lo revisa (o lo reembolsa) desde Sentry.
+      return { ok: true, alreadyProcessed: false, status: "amount_mismatch" };
+    }
+  }
 
   const { error: paymentError } = await supabase.from("payments").insert({
     order_id: orderId,
@@ -116,6 +141,8 @@ export async function confirmPayment(mpPaymentId: string): Promise<ConfirmPaymen
     note: "Confirmado por Mercado Pago",
   });
 
+  await flagCampaignOverbooking(orderId);
+
   // Aceptación 2 de la Fase 7: acreditación automática al confirmarse el
   // pago (mismo evento que el resto de este bloque) — profiles.points_balance
   // se mantiene consistente solo, vía el trigger sync_points_balance
@@ -159,4 +186,30 @@ export async function confirmPayment(mpPaymentId: string): Promise<ConfirmPaymen
   }
 
   return { ok: true, alreadyProcessed: false, status: data.status };
+}
+
+// Un pago aprobado después de que venció la retención de 30 min del cupo de
+// campaña (p. ej. una tarjeta "en revisión") puede dejar un día sobre su cupo.
+// No se rechaza el pago ya cobrado: se avisa al gerente para que decida.
+async function flagCampaignOverbooking(orderId: string) {
+  const supabase = createAdminClient();
+  const { data: pickups } = await supabase
+    .from("order_campaign_pickups")
+    .select("pickup_date_id, date:campaign_pickup_dates(pickup_date, daily_capacity_units)")
+    .eq("order_id", orderId);
+  for (const pickup of pickups ?? []) {
+    const date = Array.isArray(pickup.date) ? pickup.date[0] : pickup.date;
+    if (!date) continue;
+    const { data: reserved } = await supabase.rpc("campaign_date_reserved", { p_date_id: pickup.pickup_date_id });
+    if (Number(reserved ?? 0) <= Number(date.daily_capacity_units)) continue;
+    Sentry.captureMessage("Cupo de campaña sobrepasado por un pago tardío", {
+      level: "warning",
+      extra: { orderId, pickupDate: date.pickup_date, reserved, capacity: date.daily_capacity_units },
+    });
+    await supabase.from("order_status_history").insert({
+      order_id: orderId,
+      status: "paid",
+      note: `Atención: el día ${date.pickup_date} quedó sobre su cupo (${reserved}/${date.daily_capacity_units}) por un pago aprobado tarde.`,
+    });
+  }
 }

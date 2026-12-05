@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { AdminOrderRow, type AdminOrder } from "./AdminOrderRow";
 import {
   markOrderReady,
-  confirmPickup,
   confirmReturnedToStore,
   confirmBankTransferPayment,
   startPreparation,
@@ -28,7 +27,6 @@ const BULK_ACTIONS: Record<string, { label: string; run: (id: string) => Promise
   pending_payment: { label: "Confirmar pago (transferencia) de todos", run: confirmBankTransferPayment },
   paid: { label: "Iniciar preparación de todos", run: startPreparation },
   preparing: { label: "Marcar todos como preparados", run: markOrderReady },
-  ready_for_pickup: { label: "Confirmar retiro de todos", run: confirmPickup },
   returning_to_store: { label: "Confirmar devolución de todos", run: confirmReturnedToStore },
 };
 
