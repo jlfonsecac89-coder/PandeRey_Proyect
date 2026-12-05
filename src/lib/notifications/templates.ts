@@ -42,6 +42,8 @@ export function purchaseConfirmedTemplate(params: {
                 .join("")}</ul>`
             : ""
         }
+        <p style="font-size:13px;color:#F5F5DC;opacity:0.7;">Muestra este código de retiro en el mesón — sin él no podemos entregar el pedido:</p>
+        <p style="font-size:28px;letter-spacing:0.15em;color:#D4AF37;font-weight:bold;text-align:center;margin:16px 0;">${deliveryConfirmationCode}</p>
         <p style="font-size:13px;color:#F5F5DC;opacity:0.7;">Cuando retires tu pedido te entregamos la boleta impresa.</p>`
       : `
         <p ${P}>Te avisamos cuando salga en camino.</p>

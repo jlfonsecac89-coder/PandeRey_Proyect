@@ -232,9 +232,16 @@ export async function markOrderReady(orderId: string): Promise<OrderActionState>
 // Con el módulo de facturación apagado la boleta se emite a mano en Defontana:
 // el N° que el equipo digita acá es lo que cierra el pedido. Con el módulo
 // encendido la boleta la genera el sistema y no se pide.
-export async function confirmPickup(orderId: string, receiptNumber?: string): Promise<OrderActionState> {
+export async function confirmPickup(
+  orderId: string,
+  pickupCode: string,
+  receiptNumber?: string,
+): Promise<OrderActionState> {
   const profile = await requireRole(["admin", "operaciones"]);
   const supabase = await createClient();
+
+  const code = pickupCode.trim();
+  if (!/^\d{6}$/.test(code)) return { error: "Ingresa el código de retiro de 6 dígitos del cliente." };
 
   const manualReceipt = !(await isModuleEnabled("invoicing"));
   let receipt = "";
@@ -246,12 +253,17 @@ export async function confirmPickup(orderId: string, receiptNumber?: string): Pr
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, user_id")
+    .select("id, status, user_id, delivery_confirmation_code")
     .eq("id", orderId)
     .maybeSingle();
   if (!order) return { error: "Pedido no encontrado." };
   if (order.status !== "ready_for_pickup") {
     return { error: "El pedido no está listo para retiro." };
+  }
+  // El código lo recibe solo el cliente (correo y "Mis pedidos"): sin él, dar
+  // el N° de pedido bastaba para llevarse un pedido ajeno.
+  if (!order.delivery_confirmation_code || code !== order.delivery_confirmation_code) {
+    return { error: "El código de retiro no coincide con este pedido." };
   }
 
   // Un pedido de campaña se retira en varios días: se cierra desde "Retiros por
