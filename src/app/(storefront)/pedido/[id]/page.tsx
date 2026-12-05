@@ -6,6 +6,11 @@ import { payResendShipping } from "@/lib/checkout/actions";
 import { choosePickupFree } from "@/lib/orders/actions";
 import { getRefundPolicy } from "@/lib/settings/system-settings";
 import { refundPolicySentences } from "@/lib/orders/refund-policy";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getSystemSettings } from "@/lib/settings/system-settings";
+import { listPickupOptions, rescheduleDeadline, type PickupDayOption } from "@/lib/orders/pickup-slots";
+import { addDaysToYmd, chileDateYmd, chileWallTimeToUtc } from "@/lib/stores/schedule";
+import { ReschedulePickupForm } from "@/components/storefront/ReschedulePickupForm";
 
 export default async function SeguimientoPedidoPage({
   params,
@@ -21,7 +26,7 @@ export default async function SeguimientoPedidoPage({
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, delivery_method, total, delivery_confirmation_code, scheduled_at, created_at, refund_status, refund_amount, refund_requested_at",
+      "id, order_number, status, delivery_method, total, delivery_confirmation_code, scheduled_at, created_at, refund_status, refund_amount, refund_requested_at, store_id, pickup_missed_at, pickup_reschedule_count",
     )
     .eq("id", id)
     .maybeSingle();
@@ -39,6 +44,42 @@ export default async function SeguimientoPedidoPage({
   const refundSentences =
     status === "cancelled" && order.refund_status ? refundPolicySentences(await getRefundPolicy()) : [];
   const showCode = order.delivery_method === "shipping" && !["delivered", "cancelled"].includes(status);
+
+  // Reagendar: retiro no cumplido (una vez, dentro del plazo) o pedido pagado
+  // sin hora. Las mismas reglas se revalidan en rescheduleOwnPickup.
+  let reschedule: { days: PickupDayOption[]; intro: string } | null = null;
+  const canReschedule =
+    order.delivery_method === "pickup" &&
+    ((status === "ready_for_pickup" && order.pickup_missed_at && order.pickup_reschedule_count === 0) ||
+      (status === "paid" && !order.scheduled_at));
+  if (canReschedule) {
+    const admin = createAdminClient();
+    const [{ data: store }, { count: campaignLines }] = await Promise.all([
+      admin.from("stores").select("id, business_hours, delivery_schedule, max_orders_per_slot").eq("id", order.store_id).maybeSingle(),
+      admin.from("order_campaign_pickups").select("id", { count: "exact", head: true }).eq("order_id", orderId),
+    ]);
+    if (store && (campaignLines ?? 0) === 0) {
+      let until: Date;
+      let intro: string;
+      if (order.pickup_missed_at && order.scheduled_at) {
+        until = rescheduleDeadline(new Date(order.scheduled_at), (await getSystemSettings()).pickupRescheduleDays);
+        const deadlineText = new Intl.DateTimeFormat("es-CL", {
+          timeZone: "America/Santiago",
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        }).format(until);
+        intro = `No retiraste tu pedido en la fecha agendada. Puedes reagendarlo una sola vez, hasta el ${deadlineText}.`;
+      } else {
+        const today = chileDateYmd(new Date());
+        const last = addDaysToYmd(today.y, today.m, today.d, 3);
+        until = chileWallTimeToUtc(last.y, last.m, last.d, 23, 59);
+        intro = "Tu pedido está pagado. Elige el día y la hora en que lo retiras.";
+      }
+      // Vencido el plazo, listPickupOptions no devuelve horarios y el formulario lo indica.
+      reschedule = { days: await listPickupOptions(store, until), intro };
+    }
+  }
 
   // Server Actions usadas directo como `action` de un <form> (sin
   // useActionState) deben devolver void — estos wrappers descartan el
@@ -83,6 +124,14 @@ export default async function SeguimientoPedidoPage({
           <p className="mt-1 text-xs text-foreground-muted">
             Te avisaremos por correo apenas lo hayamos solicitado a Mercado Pago.
           </p>
+        </div>
+      )}
+
+      {reschedule && <ReschedulePickupForm orderId={orderId} days={reschedule.days} intro={reschedule.intro} />}
+      {status === "abandoned" && (
+        <div className="mt-6 rounded-2xl border border-charcoal-border bg-background-elevated p-5 text-sm shadow-card">
+          <p className="text-foreground">Este pedido no se retiró dentro del plazo y quedó como abandonado.</p>
+          <p className="mt-1 text-xs text-foreground-muted">Si crees que es un error, comunícate con la tienda.</p>
         </div>
       )}
 

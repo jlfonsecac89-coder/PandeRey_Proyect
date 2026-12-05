@@ -13,6 +13,7 @@ export type SystemSettings = {
   refundRequestBusinessDays: number;
   refundDebitBusinessDays: number;
   refundMaxDays: number;
+  pickupRescheduleDays: number;
 };
 
 // Fallback si la fila de la base todavía no existe (ej. justo después de
@@ -30,6 +31,9 @@ export const DEFAULTS: SystemSettings = {
   refundRequestBusinessDays: 3,
   refundDebitBusinessDays: 12,
   refundMaxDays: 45,
+  // Días corridos, desde el día de retiro no cumplido, para reagendar una vez
+  // antes de que el pedido quede abandonado.
+  pickupRescheduleDays: 3,
 };
 
 export const KEY_MAP: Record<keyof SystemSettings, string> = {
@@ -40,6 +44,7 @@ export const KEY_MAP: Record<keyof SystemSettings, string> = {
   refundRequestBusinessDays: "refund_request_business_days",
   refundDebitBusinessDays: "refund_debit_business_days",
   refundMaxDays: "refund_max_days",
+  pickupRescheduleDays: "pickup_reschedule_days",
 };
 
 // cache() deduplica dentro de un mismo request/render — este archivo se

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cancelAbandonedDrafts } from "@/lib/orders/drafts";
+import { processPickupNoShows } from "@/lib/orders/no-show";
 
 // Vercel Cron llama esta ruta con `Authorization: Bearer $CRON_SECRET` —
 // cualquier otro caller se rechaza, para que no sea un endpoint público que
@@ -50,5 +51,8 @@ export async function GET(request: NextRequest) {
   // lo que el checkout ya había consumido (cupón, puntos, cupo).
   const cancelledDrafts = await cancelAbandonedDrafts();
 
-  return NextResponse.json({ transitioned: dueOrders?.length ?? 0, cancelledDrafts });
+  // Retiros no cumplidos (reagendar o abandonar) y recordatorio de agendar.
+  const noShows = await processPickupNoShows();
+
+  return NextResponse.json({ transitioned: dueOrders?.length ?? 0, cancelledDrafts, noShows });
 }
