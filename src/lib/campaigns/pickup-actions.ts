@@ -7,7 +7,10 @@ import { logAction } from "@/lib/audit/log-action";
 import { isModuleEnabled } from "@/lib/settings/modules";
 import { checkReceipt } from "@/lib/orders/receipt";
 import { sendNotification, getUserEmail } from "@/lib/notifications/send";
-import { deliveredTemplate } from "@/lib/notifications/templates";
+import { campaignDayReadyTemplate, deliveredTemplate } from "@/lib/notifications/templates";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { formatPickupDate } from "@/lib/campaigns/types";
+import { getPickupDays, getPickupLines } from "@/lib/campaigns/pickups-data";
 import { getOrderLabel } from "@/lib/orders/order-number";
 
 export type PickupActionState = { error?: string; success?: string } | null;
@@ -188,4 +191,60 @@ export async function undoCampaignPickup(pickupId: string): Promise<PickupAction
   });
   revalidatePickups();
   return { success: "Retiro deshecho." };
+}
+
+// Avisa por correo a los clientes con unidades por retirar ese día. Se puede
+// pulsar más de una vez: el registro de correos evita reenviar a quien ya
+// recibió el aviso de ese día (un correo fallido sí se reintenta).
+export async function notifyCampaignDayReady(date: string): Promise<PickupActionState> {
+  const profile = await requireRole(["admin", "operaciones"]);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Fecha inválida." };
+
+  const days = (await getPickupDays({})).filter((d) => d.date === date);
+  const lines = (await getPickupLines(days)).filter(
+    (l) => !l.pickedUpAt && DELIVERABLE_STATUSES.includes(l.orderStatus),
+  );
+  if (lines.length === 0) return { error: "No hay retiros pendientes para ese día." };
+
+  const qtyByOrder = new Map<string, number>();
+  for (const l of lines) qtyByOrder.set(l.orderId, (qtyByOrder.get(l.orderId) ?? 0) + l.quantity);
+  const orderIds = [...qtyByOrder.keys()];
+
+  const template = `campaign_ready_${date}`;
+  const admin = createAdminClient();
+  const [{ data: sentRows }, { data: owners }] = await Promise.all([
+    admin.from("notifications_log").select("order_id").eq("template", template).eq("status", "sent").in("order_id", orderIds),
+    admin.from("orders").select("id, user_id").in("id", orderIds),
+  ]);
+  const alreadySent = new Set((sentRows ?? []).map((r) => r.order_id));
+  const ownerById = new Map((owners ?? []).map((o) => [o.id, o.user_id as string]));
+
+  const dateLabel = formatPickupDate(date);
+  let sent = 0;
+  let failed = 0;
+  for (const orderId of orderIds) {
+    if (alreadySent.has(orderId)) continue;
+    const userId = ownerById.get(orderId);
+    const email = userId ? await getUserEmail(userId) : null;
+    if (!userId || !email) {
+      failed++;
+      continue;
+    }
+    const { subject, html } = campaignDayReadyTemplate(await getOrderLabel(orderId), dateLabel, qtyByOrder.get(orderId)!);
+    const result = await sendNotification({ userId, orderId, to: email, template, subject, html });
+    if (result === "sent") sent++;
+    else failed++;
+  }
+
+  await logAction({
+    actor: profile,
+    action: "campaign_day_ready_notified",
+    entityType: "campaign_pickup_date",
+    entityId: days[0]?.id ?? null,
+    after: { date, sent, failed, skipped: alreadySent.size },
+  });
+
+  if (sent === 0 && failed === 0) return { success: "Todos los clientes de este día ya tenían el aviso." };
+  if (failed > 0) return { error: `Avisos enviados: ${sent}. Fallaron: ${failed}. Puedes reintentar.` };
+  return { success: `Aviso enviado a ${sent} cliente${sent === 1 ? "" : "s"}.` };
 }

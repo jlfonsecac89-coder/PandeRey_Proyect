@@ -5,6 +5,7 @@ import { chileDateYmd } from "@/lib/stores/schedule";
 import { formatPickupDate } from "@/lib/campaigns/types";
 import { getPickupDays, getPickupLines, summarizeDays } from "@/lib/campaigns/pickups-data";
 import { PickupList, type PickupRowData } from "./PickupList";
+import { NotifyReadyButton } from "./NotifyReadyButton";
 
 type SearchParams = { dia?: string };
 
@@ -114,6 +115,15 @@ export default async function AdminRetirosPage({ searchParams }: { searchParams:
               ))}
             </div>
           ))}
+
+          {selected && (
+            <div className="mt-5">
+              <NotifyReadyButton
+                date={selected}
+                pendingOrders={new Set(lines.filter((l) => l.pickupDate === selected && !l.pickedUpAt).map((l) => l.orderId)).size}
+              />
+            </div>
+          )}
 
           <div className="mt-6">
             <PickupList rows={rows} invoicingEnabled={invoicing} />

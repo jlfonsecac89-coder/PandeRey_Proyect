@@ -72,6 +72,18 @@ export function readyForPickupTemplate(orderLabel: string) {
   };
 }
 
+// Pedidos de campaña: el aviso es por día de retiro, no por pedido completo,
+// porque un mismo pedido puede repartirse en varios días.
+export function campaignDayReadyTemplate(orderLabel: string, dateLabel: string, quantity: number) {
+  return {
+    subject: "Tu pedido está listo para retirar hoy — Pan de Rey",
+    html: wrap(
+      "Listo para retirar",
+      `<p ${P}>Las <strong>${quantity} unidades</strong> de tu pedido <strong>${orderLabel}</strong> para el <strong>${dateLabel}</strong> ya están listas. Te esperamos en tienda con tu código de retiro.</p>`,
+    ),
+  };
+}
+
 export function inRouteTemplate(orderLabel: string, deliveryConfirmationCode: string) {
   return {
     subject: "Tu pedido va en camino — Pan de Rey",
