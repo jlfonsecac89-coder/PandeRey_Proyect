@@ -159,3 +159,37 @@ export function orderCancelledTemplate(params: {
     ),
   };
 }
+
+export function pickupMissedTemplate(orderLabel: string, deadlineText: string, orderUrl: string) {
+  return {
+    subject: `No retiraste tu pedido ${orderLabel} — Pan de Rey`,
+    html: wrap(
+      "Tu pedido te espera",
+      `<p ${P}>No alcanzaste a retirar tu pedido <strong>${orderLabel}</strong> en la fecha agendada.</p>
+       <p ${P}>Puedes reagendar el retiro <strong>una vez</strong>, hasta el <strong>${deadlineText}</strong>. Si no lo reagendas, el pedido queda abandonado según nuestros Términos y Condiciones.</p>
+       <p ${P}><a href="${orderUrl}" style="color:#D4AF37;">Reagendar mi retiro</a></p>`,
+    ),
+  };
+}
+
+export function orderAbandonedTemplate(orderLabel: string) {
+  return {
+    subject: `Pedido ${orderLabel} no retirado — Pan de Rey`,
+    html: wrap(
+      "Pedido no retirado",
+      `<p ${P}>Tu pedido <strong>${orderLabel}</strong> no se retiró dentro del plazo y quedó como abandonado, según nuestros Términos y Condiciones.</p>
+       <p ${P}>Si crees que es un error, responde este correo o escríbenos a la tienda.</p>`,
+    ),
+  };
+}
+
+export function scheduleReminderTemplate(orderLabel: string, orderUrl: string) {
+  return {
+    subject: `Agenda el retiro de tu pedido ${orderLabel} — Pan de Rey`,
+    html: wrap(
+      "Falta agendar tu retiro",
+      `<p ${P}>Tu pedido <strong>${orderLabel}</strong> está pagado, pero todavía no tiene fecha y hora de retiro.</p>
+       <p ${P}><a href="${orderUrl}" style="color:#D4AF37;">Elegir fecha y hora</a></p>`,
+    ),
+  };
+}

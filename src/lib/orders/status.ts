@@ -17,7 +17,8 @@ export type OrderStatus =
   | "returning_to_store"
   | "returned_to_store"
   | "delivered"
-  | "cancelled";
+  | "cancelled"
+  | "abandoned";
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
   pending_payment: "Pendiente de pago",
@@ -33,6 +34,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   returned_to_store: "De vuelta en la tienda",
   delivered: "Entregado",
   cancelled: "Cancelado",
+  abandoned: "Abandonado (no retirado)",
 };
 
 // 4-6 dígitos numéricos, no deriva del UUID del pedido (sección 07 del

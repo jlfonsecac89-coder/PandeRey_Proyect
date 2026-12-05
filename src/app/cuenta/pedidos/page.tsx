@@ -20,6 +20,7 @@ function statusStyle(status: OrderStatus): string {
     case "returning_to_store":
     case "returned_to_store":
     case "cancelled":
+    case "abandoned":
       return "border-burgundy/40 bg-burgundy/15 text-burgundy-hover";
     default:
       return "border-sky-500/20 bg-sky-500/10 text-sky-300";

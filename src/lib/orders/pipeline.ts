@@ -23,7 +23,7 @@ export const PIPELINE_GROUPS: Record<PipelineGroup, { label: string; statuses: O
   en_camino: { label: "En camino", statuses: ["driver_assigned", "in_route", "at_address"] },
   problemas: { label: "Con problemas", statuses: ["delivery_issue", "returning_to_store", "returned_to_store"] },
   entregados: { label: "Entregados", statuses: ["delivered"] },
-  cancelados: { label: "Cancelados", statuses: ["cancelled"] },
+  cancelados: { label: "Cancelados y abandonados", statuses: ["cancelled", "abandoned"] },
 };
 
 export const PIPELINE_ORDER: PipelineGroup[] = [

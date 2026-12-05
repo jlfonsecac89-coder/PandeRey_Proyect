@@ -24,6 +24,7 @@ export async function updateSystemSettings(
     { field: "refundDebitBusinessDays", min: 1, max: 30, label: "Días hábiles de abono en débito" },
     // La ley chilena fija 45 días como máximo para devolver lo pagado.
     { field: "refundMaxDays", min: 1, max: 45, label: "Plazo máximo total de reembolso (días)" },
+    { field: "pickupRescheduleDays", min: 1, max: 14, label: "Plazo para reagendar un retiro no cumplido (días)" },
   ];
 
   const rows: { key: string; value: string }[] = [];

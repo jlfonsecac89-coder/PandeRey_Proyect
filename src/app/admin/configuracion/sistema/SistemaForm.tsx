@@ -160,6 +160,29 @@ export function SistemaForm({ settings }: { settings: SystemSettings }) {
         </div>
       </div>
 
+      <div>
+        <h3 className="mb-3 text-sm font-medium text-foreground">Retiros no cumplidos</h3>
+        <div className="max-w-xs">
+          <label htmlFor="pickupRescheduleDays" className="mb-1 block text-xs text-foreground/60">
+            Plazo para reagendar (días corridos)
+          </label>
+          <input
+            id="pickupRescheduleDays"
+            name="pickupRescheduleDays"
+            type="number"
+            min={1}
+            max={14}
+            step="1"
+            defaultValue={settings.pickupRescheduleDays}
+            required
+            className="w-full rounded-md border border-charcoal-border bg-background px-3 py-2 text-sm outline-none focus:border-gold"
+          />
+          <p className="mt-1 text-xs text-foreground/40">
+            Desde el día que no retiró. El cliente puede reagendar una sola vez; si no, el pedido queda abandonado.
+          </p>
+        </div>
+      </div>
+
       <button
         type="submit"
         disabled={pending}
