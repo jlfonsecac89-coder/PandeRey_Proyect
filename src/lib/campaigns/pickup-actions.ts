@@ -25,9 +25,16 @@ function revalidatePickups() {
 // Marca como retirada la parte de un pedido que corresponde a un día. Cuando es
 // la última parte pendiente, cierra el pedido: con facturación manual exige el
 // N° de boleta (una boleta por pedido, la del último retiro).
-export async function markCampaignPickup(pickupId: string, receiptNumber?: string): Promise<PickupActionState> {
+export async function markCampaignPickup(
+  pickupId: string,
+  pickupCode: string,
+  receiptNumber?: string,
+): Promise<PickupActionState> {
   const profile = await requireRole(["admin", "operaciones"]);
   const supabase = await createClient();
+
+  const code = pickupCode.trim();
+  if (!/^\d{6}$/.test(code)) return { error: "Ingresa el código de retiro de 6 dígitos del cliente." };
 
   const { data: pickup } = await supabase
     .from("order_campaign_pickups")
@@ -39,10 +46,13 @@ export async function markCampaignPickup(pickupId: string, receiptNumber?: strin
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, user_id, status, order_number")
+    .select("id, user_id, status, order_number, delivery_confirmation_code")
     .eq("id", pickup.order_id)
     .maybeSingle();
   if (!order || order.order_number == null) return { error: "El pedido no tiene el pago confirmado." };
+  if (!order.delivery_confirmation_code || code !== order.delivery_confirmation_code) {
+    return { error: "El código de retiro no coincide con este pedido." };
+  }
   if (!DELIVERABLE_STATUSES.includes(order.status)) return { error: "El pedido no está en un estado entregable." };
 
   const { count: pendingCount } = await supabase

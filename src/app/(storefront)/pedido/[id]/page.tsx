@@ -6,6 +6,7 @@ import { payResendShipping } from "@/lib/checkout/actions";
 import { choosePickupFree } from "@/lib/orders/actions";
 import { getRefundPolicy } from "@/lib/settings/system-settings";
 import { refundPolicySentences } from "@/lib/orders/refund-policy";
+import { CancelOwnOrderButton } from "@/components/storefront/CancelOwnOrderButton";
 
 export default async function SeguimientoPedidoPage({
   params,
@@ -38,7 +39,8 @@ export default async function SeguimientoPedidoPage({
   const status = order.status as OrderStatus;
   const refundSentences =
     status === "cancelled" && order.refund_status ? refundPolicySentences(await getRefundPolicy()) : [];
-  const showCode = order.delivery_method === "shipping" && !["delivered", "cancelled"].includes(status);
+  const showCode = !["pending_payment", "delivered", "cancelled"].includes(status);
+  const isPickup = order.delivery_method === "pickup";
 
   // Server Actions usadas directo como `action` de un <form> (sin
   // useActionState) deben devolver void — estos wrappers descartan el
@@ -86,10 +88,14 @@ export default async function SeguimientoPedidoPage({
         </div>
       )}
 
+      {status === "paid" && <CancelOwnOrderButton orderId={orderId} />}
+
       {showCode && order.delivery_confirmation_code && (
         <div className="mt-6 rounded-2xl border border-charcoal-border bg-background-elevated p-5 text-center shadow-card">
           <p className="text-xs text-foreground-muted">
-            Código de confirmación — dáselo al repartidor al entregar tu pedido
+            {isPickup
+              ? "Código de retiro — muéstralo en el mesón para retirar tu pedido"
+              : "Código de confirmación — dáselo al repartidor al entregar tu pedido"}
           </p>
           <p className="mt-2 text-3xl font-bold tracking-[0.3em] text-gold">{order.delivery_confirmation_code}</p>
         </div>

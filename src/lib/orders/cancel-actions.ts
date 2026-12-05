@@ -15,6 +15,7 @@ import { getOrderLabel } from "./order-number";
 import { CANCEL_REASONS } from "./cancel-reasons";
 import { sendNotification, getUserEmail } from "@/lib/notifications/send";
 import { orderCancelledTemplate } from "@/lib/notifications/templates";
+import { checkRateLimit } from "@/lib/rate-limit/limiter";
 
 export type CancelActionState = { error?: string; success?: string } | null;
 
@@ -206,6 +207,91 @@ export async function cancelOrder(
     };
   }
   return { success: "Pedido cancelado sin reembolso automático." };
+}
+
+// El cliente solo cancela mientras el pedido está "Pagado": una vez que la
+// tienda empezó a prepararlo, la cancelación se gestiona en la tienda. Siempre
+// con reembolso total — el cobro de Mercado Pago se devuelve completo.
+export async function cancelOwnOrder(orderId: string): Promise<CancelActionState> {
+  const profile = await requireRole(["customer"]);
+
+  const { allowed } = await checkRateLimit("cancelar-pedido", profile.id, 5, 60);
+  if (!allowed) return { error: "Demasiados intentos. Espera un minuto e intenta de nuevo." };
+
+  const admin = createAdminClient();
+  const { data: order } = await admin
+    .from("orders")
+    .select("id, user_id, status, total, order_number, payment_method, promotion_id")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (!order || order.user_id !== profile.id || order.order_number == null) return { error: "Pedido no encontrado." };
+  if (order.status !== "paid") {
+    return { error: "Tu pedido ya está en preparación: para cancelarlo, comunícate con la tienda." };
+  }
+  if (order.payment_method !== "mercadopago") {
+    return { error: "Este pedido no se pagó con Mercado Pago: comunícate con la tienda para cancelarlo." };
+  }
+
+  const { count: deliveredParts } = await admin
+    .from("order_campaign_pickups")
+    .select("id", { count: "exact", head: true })
+    .eq("order_id", orderId)
+    .not("picked_up_at", "is", null);
+  if ((deliveredParts ?? 0) > 0) {
+    return { error: "Ya retiraste parte de este pedido: comunícate con la tienda para cancelar el resto." };
+  }
+
+  const reason = "Cancelado por el cliente";
+  const { data: claimed, error: cancelError } = await admin
+    .from("orders")
+    .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancelled_by: profile.id, cancel_reason: reason })
+    .eq("id", orderId)
+    .eq("user_id", profile.id)
+    .eq("status", "paid")
+    .select("id")
+    .maybeSingle();
+  if (cancelError || !claimed) return { error: "No se pudo cancelar el pedido. Revisa su estado e intenta de nuevo." };
+
+  await admin
+    .from("order_status_history")
+    .insert({ order_id: orderId, status: "cancelled", changed_by: profile.id, note: reason });
+
+  try {
+    await revertDraftConsumption({ id: order.id, user_id: order.user_id, promotion_id: order.promotion_id });
+    await reverseLoyaltyPoints(order.id, order.user_id);
+  } catch (err) {
+    Sentry.captureException(err, { extra: { context: "customer-cancel-revert", orderId } });
+  }
+
+  let refundState: { state: "requested"; amount: number } | { state: "processing" } | null = null;
+  if (Number(order.total) > 0) {
+    const result = await requestMercadoPagoRefund(orderId);
+    if (result.ok) {
+      await admin
+        .from("orders")
+        .update({ refund_status: "requested", refund_amount: result.amount, refund_requested_at: new Date().toISOString() })
+        .eq("id", orderId);
+      refundState = { state: "requested", amount: result.amount };
+    } else {
+      // Queda como "failed" para que el gerente lo reintente desde el panel.
+      await admin.from("orders").update({ refund_status: "failed", refund_amount: Number(order.total) }).eq("id", orderId);
+      refundState = { state: "processing" };
+    }
+  }
+
+  await logAction({
+    actor: profile,
+    action: "order_cancelled_by_customer",
+    entityType: "order",
+    entityId: orderId,
+    after: { reason, refund_status: refundState?.state ?? null },
+  });
+  await notifyCancellation(orderId, order.user_id, refundState);
+  revalidateOrders(orderId);
+
+  return refundState?.state === "processing"
+    ? { success: "Pedido cancelado. Estamos gestionando tu reembolso y te avisaremos por correo." }
+    : { success: "Pedido cancelado. Solicitamos el reembolso total a tu medio de pago." };
 }
 
 // Reintenta un reembolso que falló (ej. Mercado Pago no respondió).

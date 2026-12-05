@@ -29,6 +29,7 @@ const TIME = new Intl.DateTimeFormat("es-CL", {
 
 function PickupRow({ row, invoicingEnabled }: { row: PickupRowData; invoicingEnabled: boolean }) {
   const [receipt, setReceipt] = useState("");
+  const [code, setCode] = useState("");
   const [message, setMessage] = useState<PickupActionState>(null);
   const [pending, startTransition] = useTransition();
   const needsReceipt = row.isLastPending && !invoicingEnabled;
@@ -66,6 +67,16 @@ function PickupRow({ row, invoicingEnabled }: { row: PickupRowData; invoicingEna
           </div>
         ) : (
           <div className="space-y-1">
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              inputMode="numeric"
+              maxLength={6}
+              autoComplete="off"
+              placeholder="Código de retiro"
+              aria-label="Código de retiro del cliente"
+              className="w-28 rounded-md border border-charcoal-border bg-background px-1.5 py-1 text-xs outline-none focus:border-gold"
+            />
             {needsReceipt && (
               <input
                 value={receipt}
@@ -78,8 +89,8 @@ function PickupRow({ row, invoicingEnabled }: { row: PickupRowData; invoicingEna
             )}
             <button
               type="button"
-              disabled={pending || (needsReceipt && !receipt.trim())}
-              onClick={() => run(() => markCampaignPickup(row.pickupId, receipt))}
+              disabled={pending || code.length !== 6 || (needsReceipt && !receipt.trim())}
+              onClick={() => run(() => markCampaignPickup(row.pickupId, code, receipt))}
               className="block rounded-md bg-gold px-2 py-1 text-xs font-medium text-ink hover:bg-gold-hover disabled:opacity-50"
             >
               {pending ? "Guardando..." : row.isLastPending ? "Marcar retirado y cerrar pedido" : "Marcar retirado"}
