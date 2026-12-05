@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCLP, formatOrderNumber } from "@/lib/format";
 import { getModuleFlags } from "@/lib/settings/modules";
 import { DashboardCharts, type ProductSalesRow, type CategorySalesRow } from "@/components/admin/DashboardCharts";
@@ -184,10 +185,10 @@ export default async function AdminHomePage({
       ? supabase.from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("is_active", true)
       : Promise.resolve({ count: 0, data: null }),
     isMarketingView
-      ? supabase.rpc("get_product_sales_summary", { hours: activeRange.hours, limit_count: 15 })
+      ? createAdminClient().rpc("get_product_sales_summary", { hours: activeRange.hours, limit_count: 15 })
       : Promise.resolve({ data: [] as ProductSalesRow[] }),
     isMarketingView
-      ? supabase.rpc("get_category_sales_summary", { hours: activeRange.hours, limit_count: 8 })
+      ? createAdminClient().rpc("get_category_sales_summary", { hours: activeRange.hours, limit_count: 8 })
       : Promise.resolve({ data: [] as CategorySalesRow[] }),
     isOps
       ? Promise.all(

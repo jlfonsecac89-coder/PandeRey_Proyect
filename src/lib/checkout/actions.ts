@@ -694,22 +694,26 @@ export async function createCheckoutPreference(
     productQuantities.set(item.product_id, (productQuantities.get(item.product_id) ?? 0) + item.quantity);
   }
 
+  // Las funciones de stock y los ítems del pedido se escriben con service_role:
+  // el cliente autenticado no tiene permiso para llamarlas ni insertar ítems
+  // directo (migración 20261205000100), o podría alterar stock y pedidos pagados.
+  const admin = createAdminClient();
   const reservedProductIds: string[] = [];
   const consumedBatches: { productId: string; consumed: unknown }[] = [];
   async function releaseReservedStock() {
     for (const doneId of reservedProductIds) {
-      await supabase.rpc("release_special_event_stock", {
+      await admin.rpc("release_special_event_stock", {
         p_product_id: doneId,
         p_quantity: specialEventQuantities.get(doneId)!,
       });
     }
     for (const entry of consumedBatches) {
-      await supabase.rpc("restore_batch_stock", { p_consumed: entry.consumed });
+      await admin.rpc("restore_batch_stock", { p_consumed: entry.consumed });
     }
   }
 
   for (const [productId, quantity] of specialEventQuantities) {
-    const { data: reserved } = await supabase.rpc("reserve_special_event_stock", {
+    const { data: reserved } = await admin.rpc("reserve_special_event_stock", {
       p_product_id: productId,
       p_quantity: quantity,
     });
@@ -729,13 +733,13 @@ export async function createCheckoutPreference(
   // products.is_available (arriba): los lotes ya cargados quedan intactos pero
   // no se exigen ni se descuentan.
   for (const [productId, quantity] of modules.inventory ? productQuantities : new Map<string, number>()) {
-    const { data: tracked } = await supabase.rpc("has_tracked_batches", {
+    const { data: tracked } = await admin.rpc("has_tracked_batches", {
       p_store_id: store.id,
       p_product_id: productId,
     });
     if (!tracked) continue;
 
-    const { data: consumed } = await supabase.rpc("consume_batch_stock_fifo", {
+    const { data: consumed } = await admin.rpc("consume_batch_stock_fifo", {
       p_store_id: store.id,
       p_product_id: productId,
       p_quantity: quantity,
@@ -831,7 +835,7 @@ export async function createCheckoutPreference(
   // INSERT multi-fila con RETURNING preserva el orden de los VALUES en Postgres
   // (sin ORDER BY ni agregación de por medio) — se usa ese orden para asociar
   // cada order_item recién creado con sus opciones snapshot.
-  const { data: insertedItems, error: itemsError } = await supabase
+  const { data: insertedItems, error: itemsError } = await admin
     .from("order_items")
     .insert(
       orderItemsToInsert.map((i) => ({
@@ -859,7 +863,7 @@ export async function createCheckoutPreference(
     })),
   );
   if (optionsToInsert.length > 0) {
-    await supabase.from("order_item_options").insert(optionsToInsert);
+    await admin.from("order_item_options").insert(optionsToInsert);
   }
 
   // Transferencia: no hay pasarela — el pedido queda "pending_payment" hasta
@@ -885,6 +889,10 @@ export async function createCheckoutPreference(
       })),
       shippingCost: quote.shippingCost,
       discountTotal,
+      // El cupo diario de campaña retiene un pedido sin pagar solo 30 min
+      // (campaign_date_reserved): la preferencia vence igual para que un pago
+      // tardío no sobrevenda el día.
+      expiresInMinutes: campaignOrder ? 30 : undefined,
     });
   } catch (err) {
     // Antes esto se tragaba el error real y solo quedaba el mensaje
