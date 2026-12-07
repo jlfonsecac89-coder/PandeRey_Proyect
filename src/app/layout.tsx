@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Work_Sans, Geist_Mono } from "next/font/google";
-import { CookieConsentBanner } from "@/components/legal/CookieConsentBanner";
+import { CookieConsentGate } from "@/components/legal/CookieConsentGate";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {children}
-        <CookieConsentBanner />
+        <CookieConsentGate />
       </body>
     </html>
   );
