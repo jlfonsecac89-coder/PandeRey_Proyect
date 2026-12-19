@@ -13,32 +13,35 @@ export function AuthCard({
   children: React.ReactNode;
 }) {
   return (
-    <main className="relative flex-1 flex items-center justify-center overflow-hidden px-6 py-16">
+    <main className="relative flex min-h-screen flex-1 items-center justify-center overflow-hidden bg-[#0B0B0B] px-6 py-14 text-white">
       <div
-        className="pointer-events-none absolute inset-0 opacity-50"
+        className="pointer-events-none absolute inset-0 opacity-60"
         style={{
           background:
-            "radial-gradient(50% 45% at 50% 0%, color-mix(in srgb, var(--color-gold) 14%, transparent), transparent 70%)",
+            "radial-gradient(55% 45% at 50% 0%, rgba(212, 175, 55, 0.16), transparent 70%)",
         }}
       />
-      <div className="relative w-full max-w-sm">
-        <Link href="/" className="mb-6 flex justify-center">
-          <Logo />
+      <div className="relative w-full max-w-md">
+        <Link href="/" className="mb-5 flex justify-center">
+          <Logo iconClassName="h-24 w-24" />
         </Link>
         {eyebrow && (
-          <p className="mb-1.5 text-center text-xs font-semibold uppercase tracking-[0.25em] text-gold-dark">
+          <p className="mb-1.5 text-center text-xs font-semibold uppercase tracking-[0.22em] text-[#D4AF37]">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-center font-display text-2xl font-medium text-foreground mb-1">{title}</h1>
+        <h1 className="mb-1 text-center font-display text-3xl font-medium text-white">{title}</h1>
         {subtitle && (
-          <p className="text-center text-sm text-foreground-muted mb-6">{subtitle}</p>
+          <p className="mb-6 text-center text-sm text-[#B2A996]">{subtitle}</p>
         )}
-        {/* Tarjeta oscura como en la versión de referencia — antes era
-            blanca y rompía con el resto del sitio en negro. */}
-        <div className="mt-6 rounded-2xl border border-white/10 bg-background-alt/80 p-6 shadow-2xl backdrop-blur-sm sm:p-8">
+        <div className="mt-6 rounded-2xl border border-[#2E2820] bg-[#141412] p-6 shadow-2xl sm:p-8">
           {children}
         </div>
+        <p className="mt-5 text-center text-xs text-[#B2A996]">
+          <Link href="/" className="hover:text-[#D4AF37]">
+            ← Volver a Pan de Rey
+          </Link>
+        </p>
       </div>
     </main>
   );

@@ -62,7 +62,7 @@ export function ProductGridCard({ product, publicBaseUrl }: { product: ProductGr
   };
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/5 bg-background-alt/60 p-3 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/25 hover:shadow-[0_12px_40px_rgba(212,175,55,0.08)]">
+    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#2E2820] bg-[#141412] p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#D4AF37] hover:shadow-[0_12px_36px_rgba(212,175,55,0.1)]">
       {/* Overlay de navegación — cubre toda la tarjeta pero queda DEBAJO
           (z-0) del botón de agregar, para que el click en "+" no dispare
           también la navegación a la ficha del producto. */}
