@@ -39,23 +39,34 @@ export default async function MisPedidosPage() {
     .neq("status", "pending_payment")
     .order("created_at", { ascending: false });
 
+  const allOrderIds = (orders ?? []).map((o) => o.id);
   const deliveredOrderIds = (orders ?? []).filter((o) => o.status === "delivered").map((o) => o.id);
 
-  const [{ data: deliveredItems }, { data: existingReviews }] = await Promise.all([
-    deliveredOrderIds.length
+  const [{ data: allOrderItems }, { data: existingReviews }] = await Promise.all([
+    allOrderIds.length
       ? supabase
           .from("order_items")
-          .select("id, order_id, product_id, product_name_snapshot")
-          .in("order_id", deliveredOrderIds)
-      : Promise.resolve({ data: [] as { id: string; order_id: string; product_id: string; product_name_snapshot: string }[] }),
+          .select("id, order_id, product_id, product_name_snapshot, quantity, unit_price, subtotal")
+          .in("order_id", allOrderIds)
+      : Promise.resolve({
+          data: [] as {
+            id: string;
+            order_id: string;
+            product_id: string;
+            product_name_snapshot: string;
+            quantity: number;
+            unit_price: number;
+            subtotal: number;
+          }[],
+        }),
     deliveredOrderIds.length
       ? supabase.from("product_reviews").select("order_item_id").eq("user_id", profile.id)
       : Promise.resolve({ data: [] as { order_item_id: string }[] }),
   ]);
 
   const reviewedItemIds = new Set((existingReviews ?? []).map((r) => r.order_item_id));
-  const itemsByOrder = new Map<string, typeof deliveredItems>();
-  for (const item of deliveredItems ?? []) {
+  const itemsByOrder = new Map<string, NonNullable<typeof allOrderItems>>();
+  for (const item of allOrderItems ?? []) {
     const list = itemsByOrder.get(item.order_id) ?? [];
     list.push(item);
     itemsByOrder.set(item.order_id, list);
@@ -81,9 +92,9 @@ export default async function MisPedidosPage() {
 
       <ul className="mt-6 space-y-4">
         {(orders ?? []).map((order) => {
-          const pendingReviewItems = (itemsByOrder.get(order.id) ?? []).filter(
-            (item) => !reviewedItemIds.has(item.id),
-          );
+          const orderItems = itemsByOrder.get(order.id) ?? [];
+          const pendingReviewItems =
+            order.status === "delivered" ? orderItems.filter((item) => !reviewedItemIds.has(item.id)) : [];
           const status = order.status as OrderStatus;
           const isPickup = order.delivery_method === "pickup";
           const showConfirmationCode =
@@ -143,6 +154,28 @@ export default async function MisPedidosPage() {
                   <ReorderButton orderId={order.id} />
                 </div>
               </div>
+
+              {orderItems.length > 0 && (
+                <details className="mt-4 rounded-xl border border-[#2E2820] bg-[#0B0B0B] px-4 py-3 text-xs">
+                  <summary className="cursor-pointer font-semibold text-[#D4AF37] hover:underline">
+                    Ver detalle de productos y valores ({orderItems.length})
+                  </summary>
+                  <ul className="mt-3 space-y-1.5 border-t border-[#2E2820] pt-3">
+                    {orderItems.map((it) => (
+                      <li key={it.id} className="flex items-center justify-between text-[#F5F1E6]">
+                        <span>
+                          {it.quantity} × {it.product_name_snapshot}
+                        </span>
+                        <span className="font-mono text-[#D4AF37]">{formatCLP(it.subtotal)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-3 flex items-center justify-between border-t border-[#2E2820] pt-2 text-[#B2A996]">
+                    <span>Total final pagado (IVA incl.)</span>
+                    <span className="font-semibold text-white">{formatCLP(order.total)}</span>
+                  </div>
+                </details>
+              )}
 
               {showConfirmationCode && (
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-dashed border-gold-dark/50 bg-ink px-4 py-3">

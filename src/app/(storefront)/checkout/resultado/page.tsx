@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import { confirmPayment } from "@/lib/mercadopago/confirm-payment";
 import { formatCLP, formatOrderNumber } from "@/lib/format";
 import { ClearCartOnSuccess } from "@/components/storefront/ClearCartOnSuccess";
-import { Seal } from "@/components/storefront/Seal";
 
 export default async function CheckoutResultadoPage({
   searchParams,
@@ -36,43 +35,63 @@ export default async function CheckoutResultadoPage({
   const cleanOrderId = orderId?.split(":")[0];
 
   let order: { id: string; order_number: number | null; status: string; total: number; delivery_method: string } | null = null;
+  let orderItems: { id: string; product_name_snapshot: string; quantity: number; subtotal: number }[] = [];
   if (cleanOrderId) {
     const supabase = await createClient();
-    const { data } = await supabase
-      .from("orders")
-      .select("id, order_number, status, total, delivery_method")
-      .eq("id", cleanOrderId)
-      .maybeSingle();
+    const [{ data }, { data: items }] = await Promise.all([
+      supabase
+        .from("orders")
+        .select("id, order_number, status, total, delivery_method")
+        .eq("id", cleanOrderId)
+        .maybeSingle(),
+      supabase
+        .from("order_items")
+        .select("id, product_name_snapshot, quantity, subtotal")
+        .eq("order_id", cleanOrderId),
+    ]);
     order = data;
+    orderItems = items ?? [];
   }
 
   const isPaid = !!order && order.status !== "pending_payment" && order.status !== "cancelled";
+  const neto = order ? Math.round(order.total / 1.19) : 0;
+  const iva = order ? order.total - neto : 0;
 
   return (
-    <div className="mx-auto max-w-md px-6 py-16 text-center">
+    <div className="mx-auto max-w-lg px-6 py-16 text-center">
       {isPaid ? (
         <>
           <ClearCartOnSuccess />
-          <div className="flex justify-center">
-            <Seal dropOnVisible />
-          </div>
-          <h1 className="mt-4 font-display text-2xl font-medium text-foreground">Pedido sellado</h1>
-          <p className="mt-2 text-sm text-foreground-muted">Tu pedido fue confirmado.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#D4AF37]">Pedido confirmado</p>
+          <h1 className="mt-2 font-display text-3xl font-medium text-white">
+            {order!.delivery_method === "pickup" ? "Te esperamos en sucursal." : "Tu pedido está en camino."}
+          </h1>
+          <p className="mt-2 text-sm text-[#B2A996]">
+            N° de pedido <span className="font-mono font-semibold text-[#D4AF37]">{formatOrderNumber(order!.order_number, order!.id)}</span>
+          </p>
 
-          <div className="mt-6 space-y-2 rounded-2xl border border-dashed border-crust bg-masa p-5 text-left text-sm shadow-card">
-            <div className="flex justify-between">
-              <span className="text-foreground-muted">N° de pedido</span>
-              <span className="font-mono text-xs text-gold-dark">{formatOrderNumber(order!.order_number, order!.id)}</span>
-            </div>
-            {paymentId && (
-              <div className="flex justify-between">
-                <span className="text-foreground-muted">Transacción Mercado Pago</span>
-                <span className="font-mono text-xs text-foreground">{paymentId}</span>
-              </div>
+          <div className="mt-6 space-y-3 rounded-2xl border border-[#2E2820] bg-[#141412] p-5 text-left text-sm">
+            {orderItems.length > 0 && (
+              <ul className="space-y-2 border-b border-[#2E2820] pb-3">
+                {orderItems.map((it) => (
+                  <li key={it.id} className="flex items-center justify-between text-[#F5F1E6]">
+                    <span>{it.quantity} × {it.product_name_snapshot}</span>
+                    <span className="text-[#D4AF37]">{formatCLP(it.subtotal)}</span>
+                  </li>
+                ))}
+              </ul>
             )}
-            <div className="flex justify-between border-t border-charcoal-border pt-2">
-              <span className="text-foreground-muted">Total pagado</span>
-              <span className="font-semibold text-gold">{formatCLP(order!.total)}</span>
+            <div className="flex justify-between text-xs text-[#B2A996]">
+              <span>Neto</span>
+              <span>{formatCLP(neto)}</span>
+            </div>
+            <div className="flex justify-between text-xs text-[#B2A996]">
+              <span>IVA (19%)</span>
+              <span>{formatCLP(iva)}</span>
+            </div>
+            <div className="flex justify-between border-t border-[#2E2820] pt-2 text-base font-semibold text-white">
+              <span>Total</span>
+              <span className="text-[#D4AF37]">{formatCLP(order!.total)}</span>
             </div>
           </div>
 
