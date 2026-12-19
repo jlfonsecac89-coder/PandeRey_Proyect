@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatBusinessHours, type BusinessHours } from "@/lib/stores/schedule";
 import { ModernHeroCarousel } from "@/components/storefront/ModernHeroCarousel";
 import { ProductGridCard, type ProductGridCardData } from "@/components/storefront/ProductGridCard";
-import { renderStars } from "@/lib/reviews/stars";
+import { ModernReviewsCarousel, type LandingReviewItem } from "@/components/storefront/ModernReviewsCarousel";
 
 type ProductImage = { storage_path: string; sort_order: number };
 type ProductRow = {
@@ -95,9 +95,12 @@ export default async function Home({
     supabase.from("departments").select("id, name, slug").eq("is_active", true).order("sort_order"),
     supabase
       .from("product_reviews")
-      .select("id, rating, comment, product:products(name, slug)")
+      .select(
+        "id, rating, comment, product:products(name, slug, category:categories(name)), profile:profiles!product_reviews_user_id_fkey(full_name)",
+      )
       .eq("status", "approved")
-      .limit(6),
+      .order("created_at", { ascending: false })
+      .limit(30),
     supabase
       .from("campaigns")
       .select("id, name, orders_open_at, orders_close_at")
@@ -133,6 +136,59 @@ export default async function Home({
     imagePath: firstImagePath(p.images ?? []),
     canQuickAdd: !(p.option_groups ?? []).some((g) => g.is_required),
   }));
+
+  type RawReview = {
+    id: string;
+    rating: number;
+    comment: string | null;
+    product:
+      | { name: string; slug: string; category: { name: string } | { name: string }[] | null }
+      | { name: string; slug: string; category: { name: string } | { name: string }[] | null }[]
+      | null;
+    profile: { full_name: string } | { full_name: string }[] | null;
+  };
+
+  const parsedReviews: LandingReviewItem[] = ((reviews ?? []) as RawReview[])
+    .map((r) => {
+      const prod = Array.isArray(r.product) ? r.product[0] : r.product;
+      const cat = prod?.category ? (Array.isArray(prod.category) ? prod.category[0] : prod.category) : null;
+      const prof = Array.isArray(r.profile) ? r.profile[0] : r.profile;
+      if (!prod) return null;
+      return {
+        id: r.id,
+        rating: r.rating,
+        comment: r.comment,
+        productName: prod.name,
+        productSlug: prod.slug,
+        categoryName: cat?.name ?? null,
+        authorName: prof?.full_name ?? null,
+      };
+    })
+    .filter((r): r is LandingReviewItem => r !== null);
+
+  // Máximo 6 reseñas, priorizando 2 por cada una de hasta 3 categorías distintas.
+  const curatedReviews: LandingReviewItem[] = [];
+  const perCategoryCount = new Map<string, number>();
+  const usedIds = new Set<string>();
+  for (const r of parsedReviews) {
+    if (curatedReviews.length >= 6) break;
+    const catKey = r.categoryName ?? "General";
+    const count = perCategoryCount.get(catKey) ?? 0;
+    if (count < 2 && (perCategoryCount.size < 3 || perCategoryCount.has(catKey))) {
+      curatedReviews.push(r);
+      perCategoryCount.set(catKey, count + 1);
+      usedIds.add(r.id);
+    }
+  }
+  if (curatedReviews.length < 6) {
+    for (const r of parsedReviews) {
+      if (curatedReviews.length >= 6) break;
+      if (!usedIds.has(r.id)) {
+        curatedReviews.push(r);
+        usedIds.add(r.id);
+      }
+    }
+  }
 
   return (
     <>
@@ -176,8 +232,8 @@ export default async function Home({
       <section id="especialidades" className="mx-auto max-w-6xl px-6 pt-14 md:pt-20">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Dos tradiciones, un horno</p>
-            <h2 className="mt-1 font-display text-2xl font-medium text-white md:text-3xl">Tres emblemas de la casa</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Especialidades de la casa</p>
+            <h2 className="mt-1 font-display text-2xl font-medium text-white md:text-3xl">Tres emblemas, dos tradiciones en un mismo horno</h2>
           </div>
           <Link href="/tienda" className="text-sm font-medium text-[#D4AF37] hover:underline">
             Ver carta completa →
@@ -245,33 +301,42 @@ export default async function Home({
         </section>
       )}
 
-      {/* Reseñas aprobadas y Visítanos (datos reales Supabase) */}
-      <section id="visitanos" className="mx-auto max-w-6xl px-6 pt-14 pb-8 md:pt-20">
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-[#2E2820] bg-[#141412] p-6 lg:col-span-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Visítanos</p>
-            <h2 className="mt-2 font-display text-2xl text-white">{store?.name ?? "Pan de Rey · Sucursal Principal"}</h2>
-            <p className="mt-3 text-sm text-[#B2A996]">{store?.contact_address ?? "San Diego 699, Santiago Centro"}</p>
-            {store?.contact_phone && <p className="mt-1 text-sm text-[#F5F1E6]">Tel: {store.contact_phone}</p>}
-            <p className="mt-2 text-xs text-[#A8A29E]">
-              {store?.business_hours ? formatBusinessHours(store.business_hours as BusinessHours) : "Lun–Sáb 08:30–20:00"}
-            </p>
-          </div>
+      {/* 1. Reseñas aprobadas en carrusel (máx. 6, hasta 3 categorías) */}
+      <ModernReviewsCarousel reviews={curatedReviews} />
 
-          <div className="rounded-2xl border border-[#2E2820] bg-[#141412] p-6 lg:col-span-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Clientes verificados</p>
-            <h2 className="mt-2 font-display text-2xl text-white">Lo que dicen de nuestro pan</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {(reviews ?? []).slice(0, 4).map((r) => (
-                <div key={r.id} className="rounded-xl border border-[#2E2820] bg-[#0B0B0B] p-4 text-xs">
-                  <p className="text-[#D4AF37]">{renderStars(r.rating)}</p>
-                  <p className="mt-1.5 text-[#F5F1E6] leading-relaxed">&ldquo;{r.comment}&rdquo;</p>
-                </div>
-              ))}
-              {(!reviews || reviews.length === 0) && (
-                <p className="text-sm text-[#B2A996]">Horneamos cada mañana para que disfrutes el pan más fresco en tu mesa.</p>
-              )}
+      {/* 2. Visítanos (sección independiente) */}
+      <section id="visitanos" className="mx-auto max-w-6xl px-6 pt-12 pb-10 md:pt-16">
+        <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[#2E2820] bg-[#141412] p-6 md:flex-row md:items-center md:p-8">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Visítanos</p>
+            <h2 className="mt-1.5 font-display text-2xl text-white md:text-3xl">
+              {store?.name ?? "Pan de Rey · Sucursal Principal"}
+            </h2>
+            <p className="mt-2 text-sm text-[#B2A996]">
+              {store?.contact_address ?? "San Diego 699, Santiago Centro"}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#A8A29E]">
+              <span>
+                {store?.business_hours
+                  ? formatBusinessHours(store.business_hours as BusinessHours)
+                  : "Lun–Sáb 08:30–20:00"}
+              </span>
+              {store?.contact_phone && <span className="text-[#F5F1E6]">Tel: {store.contact_phone}</span>}
             </div>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/tienda"
+              className="rounded-full bg-[#D4AF37] px-6 py-2.5 text-sm font-semibold text-[#0B0B0B] transition-colors hover:bg-[#E2C15A]"
+            >
+              Ver catálogo →
+            </Link>
+            <Link
+              href="/seguimiento"
+              className="rounded-full border border-[#2E2820] px-5 py-2.5 text-sm text-[#F5F1E6] transition-colors hover:border-[#D4AF37]"
+            >
+              Seguir mi pedido
+            </Link>
           </div>
         </div>
       </section>

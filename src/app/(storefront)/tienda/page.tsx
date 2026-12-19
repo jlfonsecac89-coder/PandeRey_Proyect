@@ -162,14 +162,20 @@ export default async function TiendaPage({ searchParams }: { searchParams: Promi
 
   const publicBaseUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images`;
 
+  const panaderiaDept = shopDepartments.find((d) => d.slug.includes("panad") || d.name.toLowerCase().includes("panad"));
+  const pasteleriaDept = shopDepartments.find((d) => d.slug.includes("pastel") || d.name.toLowerCase().includes("pastel"));
+  const panDeJamonProduct =
+    shopProducts.find((p) => p.byOrder) ??
+    shopProducts.find((p) => p.name.toLowerCase().includes("pan de jam"));
+
   const slides: ShopCarouselSlide[] = [
     {
       eyebrow: "Lo más pedido del obrador",
-      title: "Marraqueta crujiente & Pan de Jamón",
+      title: "Marraqueta crujiente y panes recién horneados",
       subtitle: "Horneado fresco cada mañana en San Diego. Compra online y retira sin costo en sucursal.",
       image: "/preview/hero.jpg",
-      ctaLabel: "Explorar especialidades",
-      ctaHref: "#catalogo",
+      ctaLabel: "Explorar Panadería",
+      ctaHref: panaderiaDept ? `/tienda?departamento=${panaderiaDept.slug}` : "/tienda",
       badge: "Favoritos de la casa",
     },
     {
@@ -178,7 +184,7 @@ export default async function TiendaPage({ searchParams }: { searchParams: Promi
       subtitle: "Tradicional o con queso crema. Programa tu día de retiro directamente al comprar.",
       image: "/preview/jamon.jpg",
       ctaLabel: "Ver Pan de Jamón",
-      ctaHref: "/tienda/pan-de-jamon",
+      ctaHref: panDeJamonProduct ? `/tienda/${panDeJamonProduct.slug}` : "/tienda",
       badge: "Edición limitada",
     },
     {
@@ -187,7 +193,7 @@ export default async function TiendaPage({ searchParams }: { searchParams: Promi
       subtitle: "Capas finas horneadas en casa con manjar artesanal para celebrar en familia.",
       image: "/preview/hojarasca.jpg",
       ctaLabel: "Ver pastelería",
-      ctaHref: "/tienda?departamento=pasteleria",
+      ctaHref: pasteleriaDept ? `/tienda?departamento=${pasteleriaDept.slug}` : "/tienda",
       badge: "Lo más dulce",
     },
   ];
