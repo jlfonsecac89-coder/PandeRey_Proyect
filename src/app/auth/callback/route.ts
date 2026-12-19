@@ -1,23 +1,27 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@/lib/supabase/server";
 
-// Punto de entrada único para: confirmación de email (signUp) y el redirect
-// de vuelta de Google OAuth. Ambos flujos de Supabase Auth usan el mismo
-// patrón "code" -> exchangeCodeForSession. La recuperación de contraseña NO
-// pasa por acá: Supabase le entrega el token en el fragmento de la URL
-// (#access_token=...), que un endpoint de servidor nunca puede leer — ese
-// flujo se resuelve del lado del cliente en ActualizarForm.tsx.
+function safeNext(val: string | null | undefined): string {
+  if (!val || !val.startsWith("/") || val.startsWith("//")) return "/";
+  return val;
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  const cookieStore = await cookies();
+  const cookieNext = cookieStore.get("pdr_auth_next")?.value;
+  const next = safeNext(searchParams.get("next") ?? cookieNext);
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+      const res = NextResponse.redirect(`${origin}${next}`);
+      if (cookieNext) res.cookies.delete("pdr_auth_next");
+      return res;
     }
     Sentry.captureException(error, { extra: { context: "auth-callback-exchange", next } });
   } else {

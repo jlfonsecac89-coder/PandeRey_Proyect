@@ -1,6 +1,7 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -225,12 +226,21 @@ export async function signInWithGoogle(formData: FormData) {
 
   const supabase = await createClient();
   const siteUrl = await getSiteUrl();
-  const callbackUrl = new URL(`${siteUrl}/auth/callback`);
-  if (safeNext) callbackUrl.searchParams.set("next", safeNext);
+  const callbackUrl = `${siteUrl}/auth/callback`;
+
+  if (safeNext) {
+    const cookieStore = await cookies();
+    cookieStore.set("pdr_auth_next", safeNext, {
+      path: "/",
+      maxAge: 600,
+      httpOnly: true,
+      sameSite: "lax",
+    });
+  }
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: callbackUrl.toString() },
+    options: { redirectTo: callbackUrl },
   });
 
   if (error || !data.url) redirect("/auth/login?error=google");
