@@ -6,7 +6,7 @@ import { productBySlug } from "@/lib/preview/demo-data";
 // Carrito SOLO del mockup /preview. Vive en localStorage con su propia clave
 // ("pdr-preview-cart"); no importa ni comparte estado con lib/cart, el
 // checkout, pedidos, pagos ni Server Actions.
-export type PreviewLine = { key: string; slug: string; qty: number; variant?: string; day?: string };
+export type PreviewLine = { key: string; slug: string; qty: number; variant?: string; extraPrice?: number; day?: string };
 
 type Ctx = {
   lines: PreviewLine[];
@@ -17,7 +17,7 @@ type Ctx = {
   store: string;
   slot: string;
   setOpen: (v: boolean) => void;
-  add: (slug: string, qty?: number, opts?: { variant?: string; day?: string; openDrawer?: boolean }) => void;
+  add: (slug: string, qty?: number, opts?: { variant?: string; extraPrice?: number; day?: string; openDrawer?: boolean }) => void;
   setQty: (key: string, qty: number) => void;
   clear: () => void;
   setStore: (id: string) => void;
@@ -53,7 +53,7 @@ export function PreviewCartProvider({ children }: { children: ReactNode }) {
     setLines((prev) => {
       const found = prev.find((l) => l.key === key);
       if (found) return prev.map((l) => (l.key === key ? { ...l, qty: l.qty + qty } : l));
-      return [...prev, { key, slug, qty, variant: opts?.variant, day: opts?.day }];
+      return [...prev, { key, slug, qty, variant: opts?.variant, extraPrice: opts?.extraPrice, day: opts?.day }];
     });
     setBump((b) => b + 1);
     if (opts?.openDrawer) setOpen(true);
@@ -67,7 +67,7 @@ export function PreviewCartProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(() => {
     const count = lines.reduce((s, l) => s + l.qty, 0);
-    const total = lines.reduce((s, l) => s + (productBySlug(l.slug)?.price ?? 0) * l.qty, 0);
+    const total = lines.reduce((s, l) => s + ((productBySlug(l.slug)?.price ?? 0) + (l.extraPrice ?? 0)) * l.qty, 0);
     return { lines, count, total, open, bump, store, slot, setOpen, add, setQty, clear, setStore, setSlot };
   }, [lines, open, bump, store, slot, add, setQty, clear]);
 

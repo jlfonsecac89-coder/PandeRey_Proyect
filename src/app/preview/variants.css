@@ -1,0 +1,310 @@
+/*
+ * Sistema visual compartido para las tres direcciones comparativas del mockup
+ * (/preview/editorial, /preview/modern, /preview/curated).
+ *
+ * Reglas obligatorias (PMO + Identidad Pan de Rey):
+ * - Fondo protagonista: #0B0B0B | Superficie elevada: #1C1915
+ * - Acento dorado: #D4AF37 | Oro envejecido: #A3835B
+ * - Texto principal: #FFFFFF / Marfil #F5F1E6 | Texto secundario: #B2A996
+ * - Contraste WCAG 2.2 AA verificado (dorado nunca como texto sobre blanco/marfil).
+ * - Contenedor fluido max-width: 1440px y grilla comercial 2 / 3 / 4 cols 1fr.
+ */
+@layer components {
+
+.preview-pande-rey :is(.pv-editorial, .pv-modern, .pv-curated) {
+  --paper: #0B0B0B;
+  --paper-2: #1C1915;
+  --ink: #FFFFFF;
+  --ivory: #F5F1E6;
+  --mute: #B2A996;
+  --line: #2E2820;
+  --accent: #D4AF37;
+  --accent-aged: #A3835B;
+  --on-accent: #0B0B0B;
+
+  --pv-max: 1440px;
+  --pv-px: clamp(1rem, 3.2vw, 3rem);
+  --pv-display: clamp(2.125rem, 3.4vw, 3.5rem);
+  --pv-h2: clamp(1.5rem, 2.1vw, 2rem);
+  --pv-h3: clamp(0.9375rem, 1.05vw, 1rem);
+  --pv-body: clamp(0.9375rem, 1vw, 1rem);
+
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--pv-body);
+}
+
+/* Contenedor fluido centrado con techo 1440px */
+.preview-pande-rey .pv-wrap {
+  width: 100%;
+  max-width: var(--pv-max);
+  margin-inline: auto;
+  padding-inline: var(--pv-px);
+}
+
+/* Escala tipográfica compartida */
+.preview-pande-rey .pv-display {
+  font-size: var(--pv-display);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.preview-pande-rey .pv-h2 {
+  font-size: var(--pv-h2);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.preview-pande-rey .pv-cap {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grilla comercial compartida (2 móvil, 3 tablet, 4 desktop, 1fr fluido) */
+.preview-pande-rey .pv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (max-width: 350px) {
+  .preview-pande-rey .pv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 640px) {
+  .preview-pande-rey .pv-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+@media (min-width: 1024px) {
+  .preview-pande-rey .pv-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+/* Botón CTA dorado unificado sobre fondo oscuro (contraste 9.36:1) */
+.preview-pande-rey :is(.pv-editorial, .pv-modern, .pv-curated) .pdr-cta {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: 0 8px 24px -12px rgb(212 175 55 / 0.45);
+}
+.preview-pande-rey :is(.pv-editorial, .pv-modern, .pv-curated) .pdr-cta::before {
+  background: var(--ivory);
+}
+.preview-pande-rey :is(.pv-editorial, .pv-modern, .pv-curated) .pdr-cta:hover {
+  color: var(--on-accent);
+}
+
+/* Tarjeta comercial invariante (geometría idéntica, personalidad por variante) */
+.preview-pande-rey .pv-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 1rem;
+  padding: 0.75rem;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  transition: transform 0.35s var(--ease), border-color 0.35s var(--ease), box-shadow 0.45s var(--ease);
+}
+.preview-pande-rey .pv-card:hover {
+  transform: translateY(-2px);
+}
+.preview-pande-rey .pv-card-img {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--paper);
+}
+.preview-pande-rey .pv-card-img img {
+  transition: transform 0.85s var(--ease), filter 0.45s ease;
+}
+.preview-pande-rey .pv-card:hover .pv-card-img img {
+  transform: scale(1.045);
+}
+
+/* Botón de tarjeta unificado (h-9 = 36px) */
+.preview-pande-rey .pv-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 2.25rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease), transform 0.15s ease;
+}
+.preview-pande-rey .pv-card-btn:hover {
+  background: var(--ivory);
+  color: var(--on-accent);
+}
+.preview-pande-rey .pv-card-btn:active {
+  transform: scale(0.96);
+}
+.preview-pande-rey .pv-card-btn[data-done="true"] {
+  background: var(--ivory);
+  color: var(--on-accent);
+}
+
+/* ─── A · Editorial Atelier (Negro #0B0B0B + Marfil #F5F1E6 + Oro envejecido) */
+.preview-pande-rey .pve-serif {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+.preview-pande-rey .pve-roman {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-style: italic;
+  color: var(--accent);
+}
+.preview-pande-rey .pve-rule {
+  height: 1px;
+  background: color-mix(in srgb, var(--accent-aged) 45%, transparent);
+}
+.preview-pande-rey .pve-plate {
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--accent-aged) 45%, transparent);
+}
+.preview-pande-rey .pve-drop::first-letter {
+  float: left;
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-size: 3.4em;
+  line-height: 0.78;
+  padding: 0.08em 0.12em 0 0;
+  color: var(--accent);
+}
+.preview-pande-rey .pv-card--editorial {
+  border-color: color-mix(in srgb, var(--accent-aged) 40%, transparent);
+}
+.preview-pande-rey .pv-card--editorial:hover {
+  border-color: var(--accent);
+  box-shadow: 0 14px 36px -20px rgb(212 175 55 / 0.25);
+}
+.preview-pande-rey .pv-card--editorial .pv-card-title {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.15;
+  color: var(--ivory);
+}
+.preview-pande-rey .pv-card--editorial .pv-card-btn {
+  background: transparent;
+  color: var(--ivory);
+  border: 1px solid color-mix(in srgb, var(--accent-aged) 70%, transparent);
+}
+.preview-pande-rey .pv-card--editorial .pv-card-btn:hover,
+.preview-pande-rey .pv-card--editorial .pv-card-btn[data-done="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+/* ─── B · Modern Bakery Experience (Negro #0B0B0B + Fotografía cinematográfica) */
+.preview-pande-rey .pvm-display {
+  font-size: var(--pv-display);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.preview-pande-rey .pvm-h2 {
+  font-size: var(--pv-h2);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.preview-pande-rey .pvm-panel {
+  background: color-mix(in srgb, var(--paper-2) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-aged) 35%, transparent);
+}
+.preview-pande-rey .pvm-shade {
+  background: linear-gradient(180deg, rgb(11 11 11 / 0.08) 25%, rgb(11 11 11 / 0.88) 100%);
+}
+.preview-pande-rey .pv-card--modern {
+  border-color: rgb(255 255 255 / 0.08);
+}
+.preview-pande-rey .pv-card--modern:hover {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 18px 40px -18px rgb(212 175 55 / 0.28);
+}
+.preview-pande-rey .pv-card--modern .pv-card-title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@keyframes pvm-kenburns {
+  from { transform: scale(1.06); }
+  to { transform: scale(1); }
+}
+.preview-pande-rey .pvm-slide {
+  transition: opacity 0.9s var(--ease);
+}
+.preview-pande-rey .pvm-slide[data-on="true"] img {
+  animation: pvm-kenburns 6.5s var(--ease) both;
+}
+@keyframes pvm-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.preview-pande-rey .pvm-progress {
+  transform-origin: left;
+  animation: pvm-progress 6s linear both;
+}
+
+/* ─── C · Curated Commerce (Negro #0B0B0B + Alta jerarquía comercial) */
+.preview-pande-rey .pvc-h1 {
+  font-size: var(--pv-display);
+  line-height: 1.06;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.preview-pande-rey .pvc-h2 {
+  font-size: var(--pv-h2);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.preview-pande-rey .pv-card--curated {
+  border-color: var(--line);
+}
+.preview-pande-rey .pv-card--curated:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.8);
+}
+.preview-pande-rey .pv-card--curated .pv-card-title {
+  font-weight: 500;
+}
+.preview-pande-rey .pvc-select {
+  appearance: none;
+  min-height: 2.25rem;
+  padding: 0 2.1rem 0 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23B2A996' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 0.85rem center;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+}
+
+:root:has(.pv-editorial, .pv-modern, .pv-curated) {
+  background: #0B0B0B;
+  scrollbar-color: #4a4234 #0B0B0B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-pande-rey .pvm-slide[data-on="true"] img,
+  .preview-pande-rey .pvm-progress {
+    animation: none !important;
+  }
+}

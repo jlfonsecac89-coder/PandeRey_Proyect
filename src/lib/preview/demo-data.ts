@@ -13,16 +13,23 @@
 
 export type PreviewCategory = { slug: string; name: string; blurb: string; image: string };
 
+export type PreviewOptionGroup = {
+  name: string;
+  choices: { label: string; extraPrice?: number }[];
+};
+
 export type PreviewProduct = {
   slug: string;
   name: string;
   category: string;
   price: number;
   image: string;
+  images?: string[];
   description: string;
   available: boolean;
   tag?: string;
   variants?: string[];
+  optionGroups?: PreviewOptionGroup[];
   campaign?: boolean;
   /** true = precio inventado para la demo */
   demoPrice: boolean;
@@ -61,7 +68,14 @@ export const products: PreviewProduct[] = [
   },
   {
     slug: "berlin", name: "Berlín", category: "dulces", price: 2490, image: "/preview/berlin.jpg",
-    description: "Masa frita rellena, espolvoreada con azúcar.", available: true, demoPrice: true,
+    images: ["/preview/berlin.jpg", "/preview/obrador.jpg"],
+    description: "Masa frita esponjosa rellena, espolvoreada con azúcar flor.", available: true, demoPrice: true,
+    optionGroups: [
+      {
+        name: "Relleno",
+        choices: [{ label: "Crema pastelera" }, { label: "Manjar" }, { label: "Mermelada" }],
+      },
+    ],
   },
   {
     slug: "empanada-de-pino", name: "Empanada de pino", category: "salados", price: 2790, image: "/preview/empanada.jpg",
@@ -69,7 +83,18 @@ export const products: PreviewProduct[] = [
   },
   {
     slug: "torta-hojarasca", name: "Torta de hojarasca", category: "pasteleria", price: 18990, image: "/preview/hojarasca.jpg",
-    description: "Torta chilena de capas finas y crujientes unidas con manjar.", available: true, tag: "Para celebrar", demoPrice: true,
+    images: ["/preview/hojarasca.jpg", "/preview/obrador.jpg", "/preview/kuchen.jpg"],
+    description: "Torta chilena de capas finas y crujientes, personalizable en relleno y cobertura.", available: true, tag: "Para celebrar", demoPrice: true,
+    optionGroups: [
+      {
+        name: "Relleno",
+        choices: [{ label: "Manjar artesanal" }, { label: "Crema pastelera" }, { label: "Frambuesa" }],
+      },
+      {
+        name: "Cobertura",
+        choices: [{ label: "Merengue dorado" }, { label: "Chocolate amargo", extraPrice: 1500 }, { label: "Azúcar flor" }],
+      },
+    ],
   },
   {
     slug: "kuchen-de-nuez", name: "Kuchen de nuez", category: "pasteleria", price: 9990, image: "/preview/kuchen.jpg",

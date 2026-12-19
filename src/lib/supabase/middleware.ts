@@ -75,7 +75,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(new URL("/auth/login", request.url));
   }
 
-  const staffRoles = ["admin", "marketing", "operaciones"];
+  const staffRoles = ["admin", "gerente", "marketing", "operaciones"];
   if (isStaffRoute && !staffRoles.includes(profile.role)) {
     return NextResponse.redirect(new URL("/", request.url));
   }

@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Instrument_Serif, Geist } from "next/font/google";
+import { BaseOnly } from "@/components/preview/BaseOnly";
 import { PreviewCartProvider } from "@/components/preview/PreviewCart";
 import { PreviewHeader } from "@/components/preview/PreviewHeader";
 import { MobileCartBar, PreviewCartDrawer } from "@/components/preview/PreviewCartDrawer";
 import { PreviewSeal } from "@/components/preview/PreviewSeal";
 import { PreviewCookieDemo } from "@/components/preview/PreviewCookieDemo";
-import { DEMO_NOTICE, stores } from "@/lib/preview/demo-data";
+import { DEMO_NOTICE, categories, stores } from "@/lib/preview/demo-data";
 import "./preview.css";
 
-// Mockup navegable de la ruta "Horno de noche". Aislado de producción: sin
+// Mockup navegable, dirección B "El pliego". Aislado de producción: sin
 // Supabase, sin Mercado Pago, sin Server Actions, carrito propio. No indexar.
 // Las fuentes se cargan solo en /preview.
 const instrumentSerif = Instrument_Serif({ variable: "--font-instrument-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
@@ -24,45 +25,49 @@ export default function PreviewLayout({ children }: { children: React.ReactNode 
   return (
     <div className={`preview-pande-rey ${instrumentSerif.variable} ${geist.variable} flex min-h-screen flex-col`}>
       <PreviewCartProvider>
-        <div role="note" className="border-b border-(--pdr-line) bg-(--pdr-raised) px-4 py-2 text-center text-[11px] leading-snug text-(--pdr-sand)">
-          <span className="mr-2 bg-(--pdr-gold) px-1.5 py-0.5 font-medium text-(--pdr-black)">MOCKUP</span>
+        <div role="note" className="bg-[#0b0b0b] px-4 py-2 text-center text-[12px] leading-snug text-[#d6ccb7]">
+          <span className="mr-2 rounded-full bg-[#d4af37] px-2 py-0.5 font-medium text-[#0b0b0b]">Mockup</span>
           {DEMO_NOTICE}
         </div>
-        <PreviewHeader />
-        <main className="flex-1 pb-24 md:pb-0">{children}</main>
-        <footer className="border-t border-(--pdr-line) bg-(--pdr-warm)">
-          <div className="mx-auto grid max-w-[1312px] gap-10 px-5 py-16 md:grid-cols-12 md:px-8">
+        <BaseOnly><PreviewHeader /></BaseOnly>
+        <main className="flex-1">
+          {children}
+          <BaseOnly><div aria-hidden className="h-24 md:hidden" /></BaseOnly>
+        </main>
+        <BaseOnly>
+        <footer className="pdr-night">
+          <div className="mx-auto grid max-w-[1280px] gap-12 px-5 pb-12 pt-16 md:grid-cols-12 md:gap-6 md:px-10 md:pt-20">
             <div className="flex flex-col gap-6 md:col-span-5">
-              <PreviewSeal size={72} />
-              <p className="pdr-serif text-4xl leading-none md:text-5xl">
+              <PreviewSeal size={64} />
+              <p className="pdr-serif pdr-title">
                 Raíces venezolanas,
                 <br />
-                <i className="text-(--pdr-gold)">alma chilena.</i>
+                <i className="text-(--accent)">alma chilena.</i>
               </p>
             </div>
-            <nav aria-label="Pie" className="flex flex-col gap-2 text-sm md:col-span-2 md:col-start-7">
-              <span className="pdr-eyebrow mb-2 text-(--pdr-sand)">Tienda</span>
-              <Link href="/preview/tienda" className="pdr-link self-start">Todo</Link>
-              <Link href="/preview/tienda/panes" className="pdr-link self-start">Panes</Link>
-              <Link href="/preview/tienda/pasteleria" className="pdr-link self-start">Pastelería</Link>
-              <Link href="/preview/tienda/dulces" className="pdr-link self-start">Dulces</Link>
-              <Link href="/preview/tienda/salados" className="pdr-link self-start">Salados</Link>
-              <Link href="/preview/tienda/navidad" className="pdr-link self-start">Navidad</Link>
+            <nav aria-label="Pie" className="flex flex-col gap-2.5 text-[15px] md:col-span-2 md:col-start-7">
+              <span className="mb-1 text-[13px] text-(--mute)">Tienda</span>
+              <Link href="/preview/tienda" className="pdr-link self-start">Toda la carta</Link>
+              {categories.map((c) => (
+                <Link key={c.slug} href={`/preview/tienda/${c.slug}`} className="pdr-link self-start">{c.name}</Link>
+              ))}
             </nav>
             {stores.map((s) => (
-              <div key={s.id} className="flex flex-col gap-1 text-sm md:col-span-2">
-                <span className="pdr-eyebrow mb-2 text-(--pdr-sand)">{s.name}</span>
-                <span className="text-(--pdr-sand)">{s.note}</span>
+              <div key={s.id} className="flex flex-col gap-1.5 text-[15px] md:col-span-2">
+                <span className="mb-1 text-[13px] text-(--mute)">{s.name}</span>
+                <span className="text-(--mute)">{s.note}</span>
                 <span className="pdr-sim mt-1 self-start">marcador</span>
               </div>
             ))}
           </div>
-          <div className="mx-auto max-w-[1312px] border-t border-(--pdr-line) px-5 py-5 text-[11px] text-(--pdr-sand) md:px-8">
-            Mockup de diseño · no procesa pedidos ni pagos.
+          <div className="mx-auto flex max-w-[1280px] flex-wrap justify-between gap-3 border-t border-(--line) px-5 py-6 text-[13px] text-(--mute) md:px-10">
+            <span>Mockup de diseño · no procesa pedidos ni pagos.</span>
+            <span>Retiro en tienda · despacho no disponible por ahora</span>
           </div>
         </footer>
         <PreviewCartDrawer />
         <MobileCartBar />
+        </BaseOnly>
         <PreviewCookieDemo />
       </PreviewCartProvider>
     </div>

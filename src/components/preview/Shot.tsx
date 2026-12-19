@@ -1,7 +1,8 @@
 import Image from "next/image";
 
-// Foto del mockup con su tratamiento (producto / categoría / temporada) y el
-// sello visible de "foto provisional IA". Ninguna foto se presenta como real.
+// Foto del mockup como lámina sobre el pliego, con su tratamiento (producto /
+// categoría / temporada / hero) y el sello visible de "foto IA provisional".
+// Ninguna foto se presenta como real.
 export function Shot({
   src,
   alt,

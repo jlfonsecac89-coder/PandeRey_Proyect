@@ -47,6 +47,57 @@ export default async function SeguimientoResultadoPage({
         {formatCLP(order.total)}
       </p>
 
+      {/* Stepper visual de etapas (check validado, pulso en etapa activa, círculo vacío en pendiente) */}
+      {status !== "cancelled" && status !== "abandoned" && (
+        <div className="mt-6 rounded-2xl border border-charcoal-border bg-background-elevated p-5 shadow-card">
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Avance del pedido</p>
+          <ol className="mt-4 grid grid-cols-4 gap-2">
+            {(
+              [
+                { key: "paid", label: "Pagado" },
+                { key: "preparing", label: "En preparación" },
+                { key: "ready_for_pickup", label: order.delivery_method === "pickup" ? "Listo para retirar" : "En camino" },
+                { key: "delivered", label: "Entregado" },
+              ] as const
+            ).map((step, idx) => {
+              const rank =
+                status === "pending_payment"
+                  ? 0
+                  : status === "paid"
+                    ? 1
+                    : status === "preparing"
+                      ? 2
+                      : status === "ready" || status === "ready_for_pickup" || status === "driver_assigned" || status === "in_route" || status === "at_address"
+                        ? 3
+                        : status === "delivered"
+                          ? 4
+                          : 1;
+              const stepNum = idx + 1;
+              const done = rank > stepNum || (rank === 4 && stepNum === 4);
+              const active = !done && rank === stepNum;
+              return (
+                <li key={step.key} className="flex flex-col items-center text-center">
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold ${
+                      done
+                        ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-300"
+                        : active
+                          ? "animate-pulse border-gold bg-gold/20 text-gold"
+                          : "border-charcoal-border bg-background text-foreground-muted/50"
+                    }`}
+                  >
+                    {done ? "✓" : active ? "●" : "○"}
+                  </span>
+                  <span className={`mt-2 text-[11px] leading-tight ${done ? "text-emerald-300" : active ? "font-semibold text-gold" : "text-foreground-muted/60"}`}>
+                    {step.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+
       {showCode && order.delivery_confirmation_code && (
         <div className="mt-6 rounded-2xl border border-charcoal-border bg-background-elevated p-5 text-center shadow-card">
           <p className="text-xs text-foreground-muted">

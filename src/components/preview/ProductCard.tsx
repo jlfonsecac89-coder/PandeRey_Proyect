@@ -6,94 +6,80 @@ import { formatPrice, type PreviewProduct } from "@/lib/preview/demo-data";
 import { usePreviewCart } from "./PreviewCart";
 import { Shot } from "./Shot";
 
-export function AddButton({ p, className = "" }: { p: PreviewProduct; className?: string }) {
+function PlusIcon() {
+  return <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
+}
+function CheckIcon() {
+  return <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
+}
+
+// Botón de agregar de la carta: píldora que confirma en su lugar ("Agregado")
+// y luego muestra cuántos hay en el pedido.
+export function AddButton({ p, compact = false }: { p: PreviewProduct; compact?: boolean }) {
   const { add, lines } = usePreviewCart();
   const [justAdded, setJustAdded] = useState(false);
   const inCart = lines.filter((l) => l.slug === p.slug).reduce((s, l) => s + l.qty, 0);
-  const href = `/preview/producto/${p.slug}`;
 
-  if (!p.available)
-    return <p className={`flex min-h-11 items-center justify-center border border-dashed border-(--pdr-line) px-3 text-[13px] text-(--pdr-sand) ${className}`}>No disponible por ahora</p>;
+  if (!p.available) return <span className="text-[13px] text-(--mute)">No disponible</span>;
   if (p.campaign)
-    return <Link href={href} className={`pdr-ghost min-h-11 text-sm ${className}`}>Elegir día de retiro</Link>;
+    return <Link href={`/preview/producto/${p.slug}`} className="pdr-plus">Elegir día <span aria-hidden>→</span></Link>;
   return (
-    <button type="button"
+    <button type="button" data-done={justAdded}
       onClick={() => {
         add(p.slug, 1);
         setJustAdded(true);
         window.setTimeout(() => setJustAdded(false), 1400);
       }}
-      className={`min-h-11 border px-4 text-sm transition-colors ${justAdded ? "border-(--pdr-gold) bg-(--pdr-gold) text-(--pdr-black)" : "border-(--pdr-line) hover:border-(--pdr-gold) hover:text-(--pdr-gold)"} ${className}`}>
-      <span aria-live="polite">{justAdded ? "Agregado al pedido" : inCart ? `Agregar otro · ${inCart} en tu pedido` : "Agregar"}</span>
+      aria-label={`Agregar ${p.name} al pedido`}
+      className="pdr-plus">
+      {justAdded ? <CheckIcon /> : <PlusIcon />}
+      <span aria-live="polite" className={compact ? "sr-only" : "max-sm:sr-only"}>{justAdded ? "Agregado" : inCart ? `${inCart} en pedido` : "Agregar"}</span>
     </button>
   );
 }
 
-function Price({ p, big }: { p: PreviewProduct; big?: boolean }) {
-  return (
-    <span className="flex flex-col items-end">
-      <span className={`pdr-num whitespace-nowrap ${big ? "text-lg" : "text-sm"}`}>{formatPrice(p.price)}</span>
-      {p.demoPrice && <span className="text-[10px] text-(--pdr-sand)">precio demo</span>}
-    </span>
-  );
-}
-
-// Tres composiciones: "tile" (grilla), "feature" (protagonista, ocupa más),
-// "row" (lista horizontal, pensada para móvil). No una sola tarjeta repetida.
-export function ProductCard({ p, variant = "tile", priority }: { p: PreviewProduct; variant?: "tile" | "feature" | "row"; priority?: boolean }) {
+// Dos composiciones: "row" (fila de la carta, con línea de puntos hasta el
+// precio) y "plate" (lámina con nombre y precio, para rieles y relacionados).
+export function ProductCard({ p, variant = "row", priority }: { p: PreviewProduct; variant?: "row" | "plate"; priority?: boolean }) {
   const href = `/preview/producto/${p.slug}`;
 
-  if (variant === "row")
+  if (variant === "plate")
     return (
-      <article className="group flex gap-4 border-b border-(--pdr-line) py-4">
-        <Link href={href} className="relative block aspect-square w-28 shrink-0">
-          <Shot src={p.image} alt={p.name} sizes="112px" sold={!p.available} className="absolute inset-0" badge={false} />
-          {!p.available && <span className="absolute inset-x-0 bottom-0 z-[3] bg-(--pdr-black)/80 py-1 text-center text-[10px] tracking-wider">AGOTADO</span>}
-        </Link>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="flex items-start justify-between gap-3">
-            <Link href={href} className="pdr-serif text-2xl leading-tight hover:text-(--pdr-gold)">{p.name}</Link>
-            <Price p={p} />
-          </div>
-          <p className="line-clamp-2 text-xs text-(--pdr-sand)">{p.description}</p>
-          <AddButton p={p} className="mt-auto self-start" />
-        </div>
-      </article>
-    );
-
-  if (variant === "feature")
-    return (
-      <article className="group flex flex-col gap-5">
+      <article className="group flex min-w-0 flex-col gap-3">
         <Link href={href} className="relative block aspect-[4/5]">
-          <Shot src={p.image} alt={p.name} sizes="(max-width: 768px) 100vw, 40vw" priority={priority} sold={!p.available} className="absolute inset-0" />
-          {p.tag && <span className="absolute left-3 top-3 z-[3] bg-(--pdr-black) px-2.5 py-1 text-[11px] text-(--pdr-gold)">{p.tag}</span>}
-          {!p.available && <span className="absolute inset-x-0 bottom-0 z-[3] bg-(--pdr-black)/80 py-2 text-center text-xs tracking-wider text-(--pdr-ivory)">AGOTADO · ejemplo</span>}
+          <Shot src={p.image} alt={p.name} sizes="(max-width: 768px) 62vw, 25vw" priority={priority} sold={!p.available} className="absolute inset-0" />
         </Link>
-        <div className="grid gap-4 md:grid-cols-2 md:items-end">
-          <div className="flex flex-col gap-2">
-            <Link href={href} className="pdr-serif text-5xl leading-[0.95] hover:text-(--pdr-gold) md:text-6xl">{p.name}</Link>
-            <p className="max-w-sm text-sm leading-relaxed text-(--pdr-sand)">{p.description}</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <Price p={p} big />
-            <AddButton p={p} className="flex-1" />
-          </div>
+        <div className="flex items-baseline gap-2">
+          <Link href={href} className="pdr-serif truncate text-[1.25rem] leading-tight hover:text-(--accent)">{p.name}</Link>
+          <span className="pdr-leader" aria-hidden />
+          <span className="pdr-num whitespace-nowrap text-[15px] font-medium">{formatPrice(p.price)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          {p.demoPrice ? <span className="text-[13px] text-(--mute)">Precio de ejemplo</span> : <span />}
+          <AddButton p={p} compact />
         </div>
       </article>
     );
 
   return (
-    <article className="group flex min-w-0 flex-col gap-3">
-      <Link href={href} className="relative block aspect-[4/5]">
-        <Shot src={p.image} alt={p.name} sizes="(max-width: 768px) 70vw, (max-width: 1024px) 33vw, 25vw" priority={priority} sold={!p.available} className="absolute inset-0" />
-        {p.tag && <span className="absolute left-3 top-3 z-[3] bg-(--pdr-black) px-2.5 py-1 text-[11px] text-(--pdr-gold)">{p.tag}</span>}
-          {!p.available && <span className="absolute inset-x-0 bottom-0 z-[3] bg-(--pdr-black)/80 py-2 text-center text-xs tracking-wider text-(--pdr-ivory)">AGOTADO · ejemplo</span>}
+    <article className="pdr-row group -mx-3 flex gap-4 rounded-2xl px-3 py-4 md:gap-6 md:py-5">
+      <Link href={href} className="relative block h-[76px] w-[76px] shrink-0 md:h-[104px] md:w-[104px]" tabIndex={-1} aria-hidden>
+        <Shot src={p.image} alt="" sizes="104px" priority={priority} sold={!p.available} badge={false} className="absolute inset-0 rounded-xl" />
       </Link>
-      <div className="flex items-start justify-between gap-3">
-        <Link href={href} className="pdr-serif min-w-0 text-2xl leading-tight hover:text-(--pdr-gold)">{p.name}</Link>
-        <Price p={p} />
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+        <div className="flex items-baseline gap-3">
+          <Link href={href} className={`pdr-serif min-w-0 text-[1.125rem] leading-tight hover:text-(--accent) md:text-[1.375rem] ${p.available ? "" : "text-(--mute)"}`}>{p.name}</Link>
+          <span className="pdr-leader hidden sm:block" aria-hidden />
+          <span className="pdr-num ml-auto whitespace-nowrap text-[15px] font-medium md:text-[17px] sm:ml-0">{formatPrice(p.price)}</span>
+        </div>
+        <div className="flex items-end justify-between gap-4">
+          <p className="line-clamp-2 max-w-[46ch] text-[14px] leading-snug text-(--mute)">
+            {p.description}
+            {p.demoPrice && <span className="whitespace-nowrap"> · precio de ejemplo</span>}
+          </p>
+          <div className="shrink-0"><AddButton p={p} /></div>
+        </div>
       </div>
-      <AddButton p={p} />
     </article>
   );
 }

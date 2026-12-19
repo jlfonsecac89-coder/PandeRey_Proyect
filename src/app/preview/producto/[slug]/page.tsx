@@ -18,68 +18,65 @@ export default async function PreviewProduct({ params }: { params: Promise<{ slu
   const related = products.filter((x) => x.slug !== p.slug && !x.campaign && x.available).slice(0, 4);
 
   return (
-    <>
-      <div className="mx-auto grid max-w-[1312px] gap-8 md:grid-cols-12 md:px-8 md:pt-8">
-        <div className="min-w-0 md:col-span-7">
+    // El Pan de Jamón vive en el capítulo nocturno; el resto, en el pliego.
+    <div className={p.campaign ? "pdr-night -mb-24 pb-24 md:mb-0 md:pb-0" : ""}>
+      <div className="mx-auto grid max-w-[1280px] gap-8 px-5 pt-6 md:grid-cols-12 md:gap-6 md:px-10 md:pt-10">
+        <div className="min-w-0 md:col-span-6">
           <div className="md:sticky md:top-24">
-            <Shot src={p.image} alt={`${p.name} (foto provisional)`} kind={p.campaign ? "season" : "product"} sizes="(max-width: 768px) 100vw, 58vw" priority sold={!p.available} className="aspect-[4/5] w-full md:aspect-[5/6]" />
+            <Shot src={p.image} alt={`${p.name} (foto IA provisional)`} kind={p.campaign ? "season" : "product"} sizes="(max-width: 768px) 100vw, 50vw" priority sold={!p.available} className="aspect-[4/5] w-full lg:aspect-square" />
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-8 px-5 pb-16 md:col-span-5 md:px-0 md:pb-24 md:pt-6">
-          <nav aria-label="Ruta" className="text-xs text-(--pdr-sand)">
-            <Link href="/preview/tienda" className="pdr-link">Tienda</Link> <span aria-hidden>/</span>{" "}
+        <div className="flex min-w-0 flex-col gap-7 pb-16 md:col-span-5 md:col-start-8 md:pb-24 md:pt-2">
+          <nav aria-label="Ruta" className="text-[14px] text-(--mute)">
+            <Link href="/preview/tienda" className="pdr-link">La carta</Link> <span aria-hidden>/</span>{" "}
             <Link href={`/preview/tienda/${cat.slug}`} className="pdr-link">{cat.name}</Link>
           </nav>
-          <div className="flex flex-col gap-4">
-            {p.tag && <p className="pdr-eyebrow text-(--pdr-gold)">{p.tag}</p>}
-            <h1 className="pdr-serif text-[clamp(3rem,6.4vw,5.5rem)] leading-[0.9] [overflow-wrap:anywhere]">{p.name}</h1>
-            <p className="flex items-baseline gap-3">
-              <span className="pdr-num text-3xl">{formatPrice(p.price)}</span>
-              {p.demoPrice ? <span className="pdr-sim">precio demo</span> : <span className="text-xs text-(--pdr-sand)">por unidad</span>}
+          <div className="flex flex-col gap-3">
+            <h1 className="pdr-serif pdr-title [overflow-wrap:anywhere]">{p.name}</h1>
+            <p className="flex flex-wrap items-baseline gap-3">
+              <span className="pdr-num text-[1.75rem] font-medium leading-none">{formatPrice(p.price)}</span>
+              {p.demoPrice ? <span className="pdr-sim">precio de ejemplo</span> : <span className="text-[14px] text-(--mute)">por unidad</span>}
             </p>
           </div>
-          <p className="max-w-md text-base leading-relaxed text-(--pdr-ivory)/85">{p.description}</p>
+          <p className="max-w-[48ch] text-[16px] leading-relaxed">{p.description}</p>
 
-          <dl className="grid grid-cols-2 border-y border-(--pdr-line) text-sm">
-            <div className="flex flex-col gap-1 border-r border-(--pdr-line) py-4 pr-4">
-              <dt className="pdr-eyebrow text-(--pdr-sand)">Disponibilidad</dt>
-              <dd className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${p.available ? "bg-(--pdr-gold)" : "bg-(--pdr-sand)/50"}`} />
-                {p.campaign ? "Por encargo" : p.available ? "Disponible" : "No disponible"}
-                {p.demoAvailability || (!p.campaign && p.demoPrice) ? <span className="pdr-sim">ejemplo</span> : null}
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1 py-4 pl-4">
-              <dt className="pdr-eyebrow text-(--pdr-sand)">Entrega</dt>
-              <dd>Retiro en tienda</dd>
-            </div>
+          <dl className="border-t border-(--ink) text-[15px]">
+            {[
+              ["Disponibilidad", p.campaign ? "Por encargo" : p.available ? "Disponible" : "No disponible", p.demoAvailability || (!p.campaign && p.demoPrice) ? "ejemplo" : ""],
+              ["Entrega", "Retiro en tienda", ""],
+              ["Ingredientes y alérgenos", "Se cargan desde el catálogo real", "pendiente"],
+            ].map(([k, v, tag]) => (
+              <div key={k} className="flex items-baseline justify-between gap-4 border-b border-(--line) py-3">
+                <dt className="text-(--mute)">{k}</dt>
+                <dd className="flex items-baseline gap-2 text-right">
+                  {k === "Disponibilidad" && <span className={`inline-block h-2 w-2 rounded-full ${p.available ? "bg-(--accent)" : "bg-(--mute)/50"}`} />}
+                  {v}
+                  {tag && <span className="pdr-sim">{tag}</span>}
+                </dd>
+              </div>
+            ))}
           </dl>
 
           {p.campaign ? <CampaignPicker withVariants /> : <ProductBuy p={p} />}
 
-          <div className="flex flex-col gap-3 border border-dashed border-(--pdr-line) p-5 text-sm">
-            <p className="flex items-center gap-2"><span className="pdr-eyebrow text-(--pdr-sand)">Ficha del producto</span><span className="pdr-sim">pendiente</span></p>
-            <p className="text-(--pdr-sand)">Ingredientes, alérgenos, formato y porciones se cargan desde el catálogo real. Este bloque muestra dónde irán.</p>
-          </div>
-
-          <p className="text-xs leading-relaxed text-(--pdr-sand)">
+          <p className="text-[13px] leading-relaxed text-(--mute)">
             Despacho a domicilio no disponible por ahora. {p.demoPrice ? "Descripción genérica y precio de ejemplo hasta conectar el catálogo real." : "Descripción provisional; precio y variantes según la campaña vigente."}
           </p>
         </div>
       </div>
 
-      <section className="border-t border-(--pdr-line)">
-        <div className="mx-auto max-w-[1312px] px-5 py-16 md:px-8 md:py-20">
-          <h2 className="pdr-serif mb-10 text-4xl md:text-5xl">También se lleva</h2>
+      <section className="border-t border-(--line)">
+        <div className="mx-auto max-w-[1280px] px-5 py-14 md:px-10 md:py-20">
+          <h2 className="pdr-serif pdr-h2 mb-8">También se lleva</h2>
           <div className="pdr-rail -mx-5 flex gap-4 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0">
             {related.map((r) => (
-              <div key={r.slug} className="w-[62vw] shrink-0 md:w-auto">
-                <ProductCard p={r} />
+              <div key={r.slug} className="w-[58vw] shrink-0 md:w-auto">
+                <ProductCard p={r} variant="plate" />
               </div>
             ))}
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
