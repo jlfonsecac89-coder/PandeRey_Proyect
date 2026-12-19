@@ -63,48 +63,50 @@ export function CookieConsentBanner() {
   return (
     <div
       ref={bannerRef}
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-charcoal-border bg-charcoal-light/95 p-4 backdrop-blur"
+      role="dialog"
+      aria-label="Preferencias de cookies"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-[#2E2820] bg-[#141412]/95 p-4 text-[#F5F1E6] shadow-[0_-12px_32px_rgba(0,0,0,0.75)] backdrop-blur"
     >
-      <div className="mx-auto max-w-3xl">
-        <p className="text-sm text-foreground/80">
+      <div className="mx-auto max-w-4xl">
+        <p className="text-sm leading-relaxed text-[#F5F1E6]">
           Usamos cookies necesarias para que el sitio funcione (carrito, sesión) y, si nos das permiso, cookies de
           analítica y marketing. Puedes elegir qué aceptar.
         </p>
 
         {customizing && (
-          <div className="mt-3 space-y-2 text-sm">
-            <label className="flex items-center gap-2 text-foreground/60">
-              <input type="checkbox" checked disabled className="accent-gold" />
+          <div className="mt-3 flex flex-wrap gap-4 text-sm">
+            <label className="flex items-center gap-2 text-[#B2A996]">
+              <input type="checkbox" checked disabled className="h-4 w-4 accent-[#D4AF37]" />
               Necesarias (siempre activas)
             </label>
-            <label className="flex items-center gap-2 text-foreground/80">
+            <label className="flex items-center gap-2 text-[#F5F1E6] cursor-pointer">
               <input
                 type="checkbox"
                 checked={analytics}
                 onChange={(e) => setAnalytics(e.target.checked)}
-                className="accent-gold"
+                className="h-4 w-4 accent-[#D4AF37]"
               />
               Analítica
             </label>
-            <label className="flex items-center gap-2 text-foreground/80">
+            <label className="flex items-center gap-2 text-[#F5F1E6] cursor-pointer">
               <input
                 type="checkbox"
                 checked={marketing}
                 onChange={(e) => setMarketing(e.target.checked)}
-                className="accent-gold"
+                className="h-4 w-4 accent-[#D4AF37]"
               />
               Marketing
             </label>
           </div>
         )}
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
           {customizing ? (
             <button
               type="button"
               disabled={saving}
               onClick={() => decide(analytics, marketing)}
-              className="rounded-md bg-gold px-4 py-1.5 text-sm font-medium text-ink hover:bg-gold-hover disabled:opacity-50"
+              className="rounded-full bg-[#D4AF37] px-5 py-2 text-sm font-semibold text-[#0B0B0B] transition hover:bg-[#E2C15A] disabled:opacity-50"
             >
               Guardar preferencias
             </button>
@@ -114,7 +116,7 @@ export function CookieConsentBanner() {
                 type="button"
                 disabled={saving}
                 onClick={() => decide(true, true)}
-                className="rounded-md bg-gold px-4 py-1.5 text-sm font-medium text-ink hover:bg-gold-hover disabled:opacity-50"
+                className="rounded-full bg-[#D4AF37] px-5 py-2 text-sm font-semibold text-[#0B0B0B] transition hover:bg-[#E2C15A] disabled:opacity-50"
               >
                 Aceptar todas
               </button>
@@ -122,14 +124,14 @@ export function CookieConsentBanner() {
                 type="button"
                 disabled={saving}
                 onClick={() => decide(false, false)}
-                className="rounded-md border border-charcoal-border px-4 py-1.5 text-sm text-foreground/70 hover:border-gold-dark hover:text-gold disabled:opacity-50"
+                className="rounded-full border border-[#A3835B]/60 bg-[#0B0B0B] px-5 py-2 text-sm font-medium text-[#F5F1E6] transition hover:border-[#D4AF37] hover:text-[#D4AF37] disabled:opacity-50"
               >
                 Solo necesarias
               </button>
               <button
                 type="button"
                 onClick={() => setCustomizing(true)}
-                className="rounded-md px-4 py-1.5 text-sm text-foreground/50 hover:text-gold"
+                className="rounded-full border border-[#2E2820] px-4 py-2 text-sm font-medium text-[#D4AF37] transition hover:border-[#D4AF37] hover:bg-[#1C1915]"
               >
                 Personalizar
               </button>
