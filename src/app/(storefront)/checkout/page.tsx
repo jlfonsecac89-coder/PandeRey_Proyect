@@ -56,6 +56,7 @@ export default async function CheckoutPage() {
       </div>
 
       <CheckoutForm
+        customer={{ name: profile.full_name, phone: profile.phone }}
         addresses={addresses ?? []}
         stores={stores ?? []}
         deliveryEnabled={modules.delivery}
