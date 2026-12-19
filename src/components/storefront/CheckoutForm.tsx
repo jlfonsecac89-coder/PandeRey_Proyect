@@ -8,6 +8,7 @@ import {
   MapPin,
   CreditCard,
   Landmark,
+  ShoppingBag,
   ShieldCheck,
   Tag,
 } from "lucide-react";
@@ -53,7 +54,9 @@ type StoreOption = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-[#2E2820] bg-[#0B0B0B] px-3.5 py-2.5 text-sm text-[#FFFFFF] placeholder:text-[#A8A095] outline-none transition focus:border-[#D4AF37]";
+  "w-full rounded-xl border border-[#2E2820] bg-[#0B0B0B] px-3 py-2 text-[13px] text-[#FFFFFF] placeholder:text-[#A8A095] outline-none transition focus:border-[#D4AF37]";
+
+const publicProductBaseUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images`;
 
 function groupSlotsByPeriod(slots: ScheduleSlot[]): { label: string; slots: ScheduleSlot[] }[] {
   const groups = [
@@ -89,7 +92,7 @@ export function CheckoutForm({
   campaigns: CheckoutCampaign[];
 }) {
   const router = useRouter();
-  const { items, hydrated, subtotal } = useCart();
+  const { items, hydrated, subtotal, setQuantity, removeItem, clear } = useCart();
   const [couponCode, setCouponCode] = useState("");
   const [couponPreview, setCouponPreview] = useState<CouponPreviewResult>(null);
   const [couponPreviewLoading, setCouponPreviewLoading] = useState(false);
@@ -103,7 +106,7 @@ export function CheckoutForm({
   const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
   const [addingAddress, setAddingAddress] = useState(addresses.length === 0);
   const [housingType, setHousingType] = useState<"casa" | "departamento">("casa");
-  const [paymentMethod, setPaymentMethod] = useState<"mercadopago" | "bank_transfer">("mercadopago");
+  const [paymentMethod, setPaymentMethod] = useState<"mercadopago" | "in_store" | "bank_transfer">("mercadopago");
 
   const [scheduleDays, setScheduleDays] = useState<ScheduleDayOption[]>([]);
   const [scheduleLoading, setScheduleLoading] = useState(false);
@@ -240,34 +243,34 @@ export function CheckoutForm({
   const displayTotal = shippingKnown ? total : Math.max(subtotal - couponDiscount, 0);
 
   return (
-    <div className="grid gap-8 md:grid-cols-12">
-      {/* Columna izquierda: 3 secciones limpias visibles (igual que maqueta Modern) */}
-      <div className="min-w-0 space-y-6 md:col-span-7">
+    <div className="grid gap-6 md:grid-cols-12">
+      {/* Columna izquierda: 3 secciones compactas visibles */}
+      <div className="min-w-0 space-y-4 md:col-span-7">
         {/* 1. Tus datos */}
-        <section className="rounded-2xl border border-[#2E2820] bg-[#141412] p-5 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[15.5px] font-semibold text-[#FFFFFF]">1. Tus datos para el retiro</h2>
-            <span className="rounded-full bg-[#D4AF37]/15 px-3 py-0.5 text-[11.5px] font-semibold text-[#D4AF37]">
+        <section className="rounded-2xl border border-[#2E2820] bg-[#141412] p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-[14.5px] font-semibold text-[#FFFFFF]">1. Tus datos para el retiro</h2>
+            <span className="rounded-full bg-[#D4AF37]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#D4AF37]">
               Sesión iniciada
             </span>
           </div>
-          <div className="rounded-xl border border-[#2E2820] bg-[#0B0B0B] p-4">
-            <p className="text-[14.5px] font-semibold text-[#FFFFFF]">
+          <div className="rounded-xl border border-[#2E2820] bg-[#0B0B0B] px-3.5 py-2.5">
+            <p className="text-[13.5px] font-semibold text-[#FFFFFF]">
               {customer?.name || "Cliente Pan de Rey"}
             </p>
-            <p className="mt-0.5 text-[13px] text-[#A8A095]">
+            <p className="mt-0.5 text-[12px] text-[#A8A095]">
               {customer?.phone ? `Teléfono: ${customer.phone}` : "Retiro con código de confirmación"}
             </p>
           </div>
         </section>
 
         {/* 2. Sucursal, entrega, fecha y hora */}
-        <section className="space-y-5 rounded-2xl border border-[#2E2820] bg-[#141412] p-5 sm:p-6">
+        <section className="space-y-4 rounded-2xl border border-[#2E2820] bg-[#141412] p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[15.5px] font-semibold text-[#FFFFFF]">
+            <h2 className="text-[14.5px] font-semibold text-[#FFFFFF]">
               2. Sucursal, entrega, fecha y hora
             </h2>
-            <span className="text-[12px] text-[#D4AF37]">
+            <span className="text-[11.5px] text-[#D4AF37]">
               {deliveryMethod === "pickup" ? "Retiro en tienda · sin costo" : "Despacho a domicilio"}
             </span>
           </div>
@@ -344,7 +347,10 @@ export function CheckoutForm({
               {deliveryEnabled ? (
                 <button
                   type="button"
-                  onClick={() => setDeliveryMethod("shipping")}
+                  onClick={() => {
+                    setDeliveryMethod("shipping");
+                    if (paymentMethod === "in_store") setPaymentMethod("mercadopago");
+                  }}
                   aria-pressed={deliveryMethod === "shipping"}
                   className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${
                     deliveryMethod === "shipping"
@@ -616,10 +622,10 @@ export function CheckoutForm({
         </section>
 
         {/* 3. Medio de pago */}
-        <section className="rounded-2xl border border-[#2E2820] bg-[#141412] p-5 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[15.5px] font-semibold text-[#FFFFFF]">3. Medio de pago</h2>
-            <span className="text-[12px] text-[#A8A095]">Conexión segura</span>
+        <section className="rounded-2xl border border-[#2E2820] bg-[#141412] p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-[14.5px] font-semibold text-[#FFFFFF]">3. Medio de pago</h2>
+            <span className="text-[11.5px] text-[#A8A095]">Elige cómo pagar</span>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
             {(
@@ -628,17 +634,26 @@ export function CheckoutForm({
                   value: "mercadopago" as const,
                   Icon: CreditCard,
                   title: "Mercado Pago",
-                  desc: "Tarjeta de crédito, débito y otros medios.",
+                  desc: "Pago inmediato con tarjeta o débito.",
+                  visible: true,
+                },
+                {
+                  value: "in_store" as const,
+                  Icon: Store,
+                  title: "Pago en local",
+                  desc: "Pagas al retirar. Queda pendiente de confirmación.",
+                  visible: deliveryMethod === "pickup",
                 },
                 {
                   value: "bank_transfer" as const,
                   Icon: Landmark,
-                  title: "Transferencia / Sucursal",
-                  desc: "Coordinas el pago por WhatsApp con el pedido listo.",
+                  title: "Transferencia / WhatsApp",
+                  desc: "Coordinas el pago por WhatsApp.",
+                  visible: bankTransferEnabled,
                 },
               ]
             )
-              .filter(({ value }) => bankTransferEnabled || value === "mercadopago")
+              .filter((opt) => opt.visible)
               .map(({ value, Icon, title, desc }) => {
                 const selected = paymentMethod === value;
                 return (
@@ -647,16 +662,16 @@ export function CheckoutForm({
                     type="button"
                     onClick={() => setPaymentMethod(value)}
                     aria-pressed={selected}
-                    className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition ${
+                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
                       selected
                         ? "border-[#D4AF37] bg-[#D4AF37]/10 text-[#FFFFFF] ring-1 ring-[#D4AF37]"
                         : "border-[#2E2820] bg-[#0B0B0B] text-[#F5F1E6] hover:border-[#D4AF37]/60"
                     }`}
                   >
-                    <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${selected ? "text-[#D4AF37]" : "text-[#A8A095]"}`} />
+                    <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${selected ? "text-[#D4AF37]" : "text-[#A8A095]"}`} />
                     <span>
-                      <span className="block text-[14px] font-semibold">{title}</span>
-                      <span className="mt-0.5 block text-[12px] text-[#A8A095]">{desc}</span>
+                      <span className="block text-[13.5px] font-semibold">{title}</span>
+                      <span className="mt-0.5 block text-[11.5px] text-[#A8A095]">{desc}</span>
                     </span>
                   </button>
                 );
@@ -665,38 +680,92 @@ export function CheckoutForm({
         </section>
       </div>
 
-      {/* Columna derecha: Resumen del pedido + Cupón + Botón Pagar */}
+      {/* Columna derecha: Resumen de compra compacto (como maqueta Modern) */}
       <aside className="min-w-0 md:col-span-5">
-        <div className="space-y-5 rounded-2xl border border-[#2E2820] bg-[#141412] p-6 md:sticky md:top-24">
-          <h2 className="font-display text-lg font-semibold text-[#FFFFFF]">Resumen del pedido</h2>
+        <div className="space-y-4 rounded-2xl border border-[#2E2820] bg-[#141412] p-5 md:sticky md:top-24">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">Resumen de compra</h2>
+            <button
+              type="button"
+              onClick={clear}
+              className="rounded-full border border-[#2E2820] px-3 py-1 text-[11.5px] font-medium text-[#A8A095] transition-colors hover:border-[#D4AF37] hover:text-[#FFFFFF]"
+            >
+              Vaciar
+            </button>
+          </div>
 
-          <ul className="divide-y divide-[#2E2820] text-[13.5px]">
+          <ul className="divide-y divide-[#2E2820] border-y border-[#2E2820]">
             {items.map((item) => {
               const lineTotal = cartItemUnitPrice(item) * item.quantity;
               const { neto } = splitIva(lineTotal);
               return (
-                <li key={item.key} className="flex justify-between gap-4 py-2.5 first:pt-0">
-                  <div className="min-w-0">
-                    <span className="font-medium text-[#FFFFFF]">
-                      {item.quantity}× {item.name}
-                    </span>
-                    {item.options.length > 0 && (
-                      <span className="block text-[12px] text-[#A8A095]">
-                        {item.options.map((o) => o.optionValueName).join(", ")}
-                      </span>
+                <li key={item.key} className="flex items-center gap-3 py-2.5">
+                  <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#2E2820] bg-[#0B0B0B]">
+                    {item.imagePath ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`${publicProductBaseUrl}/${item.imagePath}`}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-[#D4AF37]/40">
+                        <ShoppingBag className="h-4 w-4" />
+                      </div>
                     )}
                   </div>
-                  <span className="shrink-0 text-[#F5F1E6] tabular-nums">
-                    {formatCLP(neto)} <span className="text-[11px] text-[#A8A095]">+ IVA</span>
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium text-[#FFFFFF]">{item.name}</p>
+                    {item.options.length > 0 && (
+                      <p className="truncate text-[11px] text-[#A8A095]">
+                        {item.options.map((o) => o.optionValueName).join(", ")}
+                      </p>
+                    )}
+                    <div className="mt-1 flex items-center gap-2">
+                      <div className="inline-flex items-center rounded-full border border-[#2E2820] bg-[#0B0B0B]">
+                        <button
+                          type="button"
+                          onClick={() => setQuantity(item.key, item.quantity - 1)}
+                          aria-label={`Quitar uno de ${item.name}`}
+                          className="h-5 w-5 text-[12px] text-[#F5F1E6] hover:text-[#D4AF37]"
+                        >
+                          −
+                        </button>
+                        <span className="w-5 text-center text-[11.5px] font-semibold text-[#D4AF37] tabular-nums">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setQuantity(item.key, item.quantity + 1)}
+                          aria-label={`Agregar uno de ${item.name}`}
+                          className="h-5 w-5 text-[12px] text-[#F5F1E6] hover:text-[#D4AF37]"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.key)}
+                        className="text-[11px] text-[#A8A095] hover:text-red-400"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right leading-tight">
+                    <span className="block text-[13px] font-semibold text-[#FFFFFF] tabular-nums">
+                      {formatCLP(neto)}
+                    </span>
+                    <span className="text-[10px] text-[#A8A095]">+ IVA</span>
+                  </div>
                 </li>
               );
             })}
           </ul>
 
-          <div className="border-t border-[#2E2820] pt-4">
-            <label htmlFor="coupon" className="mb-1.5 flex items-center gap-1.5 text-xs text-[#A8A095]">
-              <Tag className="h-3.5 w-3.5 text-[#D4AF37]" />
+          <div>
+            <label htmlFor="coupon" className="mb-1 flex items-center gap-1.5 text-[11.5px] text-[#A8A095]">
+              <Tag className="h-3 w-3 text-[#D4AF37]" />
               Código de cupón (opcional)
             </label>
             <input
@@ -707,19 +776,19 @@ export function CheckoutForm({
               className={`uppercase ${inputClass}`}
             />
             {couponPreviewLoading && (
-              <p className="mt-1.5 text-xs text-[#A8A095]">Verificando cupón...</p>
+              <p className="mt-1 text-[11.5px] text-[#A8A095]">Verificando cupón...</p>
             )}
             {!couponPreviewLoading && couponPreview?.ok && (
-              <p className="mt-1.5 text-xs text-[#D4AF37]">
+              <p className="mt-1 text-[11.5px] text-[#D4AF37]">
                 Cupón aplicado: -{formatCLP(couponPreview.discountClp)}
               </p>
             )}
             {!couponPreviewLoading && couponPreview && !couponPreview.ok && (
-              <p className="mt-1.5 text-xs text-red-300">{couponPreview.error}</p>
+              <p className="mt-1 text-[11.5px] text-red-300">{couponPreview.error}</p>
             )}
           </div>
 
-          <div className="space-y-1.5 border-t border-[#2E2820] pt-4 text-sm">
+          <div className="space-y-1 border-t border-[#2E2820] pt-3 text-[13px]">
             <div className="flex justify-between text-[#A8A095]">
               <span>Neto</span>
               <span className="text-[#F5F1E6] tabular-nums">{formatCLP(splitIva(subtotal).neto)}</span>
@@ -748,17 +817,17 @@ export function CheckoutForm({
             )}
           </div>
 
-          <div className="flex items-baseline justify-between border-t border-[#2E2820] pt-4">
-            <span className="text-base font-semibold text-[#FFFFFF]">Total</span>
+          <div className="flex items-baseline justify-between border-t border-[#2E2820] pt-3">
+            <span className="text-[14.5px] font-semibold text-[#FFFFFF]">Total</span>
             <div className="text-right">
-              <span className="font-display text-2xl font-semibold text-[#D4AF37] tabular-nums">
+              <span className="font-display text-xl font-semibold text-[#D4AF37] tabular-nums">
                 {formatCLP(displayTotal)}
               </span>
-              <p className="text-[11px] text-[#A8A095]">IVA incluido</p>
+              <p className="text-[10.5px] text-[#A8A095]">IVA incluido</p>
             </div>
           </div>
 
-          <form action={checkoutAction} className="space-y-3">
+          <form action={checkoutAction} className="space-y-2.5">
             <input type="hidden" name="cart_items" value={JSON.stringify(items)} />
             <input type="hidden" name="delivery_method" value={deliveryMethod} />
             <input type="hidden" name="store_id" value={storeId} />
@@ -783,7 +852,7 @@ export function CheckoutForm({
             )}
 
             {!canLeavePrograma && !campaignMixed && (
-              <p className="text-center text-xs text-[#A8A095]">
+              <p className="text-center text-[11.5px] text-[#A8A095]">
                 {campaign
                   ? "Distribuye todas las unidades en los días de retiro para continuar."
                   : "Elige un horario de retiro en el paso 2 para habilitar el pago."}
@@ -793,23 +862,29 @@ export function CheckoutForm({
             <button
               type="submit"
               disabled={checkoutPending || !canSubmit}
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#D4AF37] px-6 text-[14.5px] font-semibold text-[#0B0B0B] transition-colors hover:bg-[#E0BE52] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#D4AF37] px-5 text-[14px] font-semibold text-[#0B0B0B] transition-colors hover:bg-[#E0BE52] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {checkoutPending
-                ? paymentMethod === "bank_transfer"
-                  ? "Redirigiendo a WhatsApp..."
-                  : "Redirigiendo a Mercado Pago..."
-                : paymentMethod === "bank_transfer"
-                  ? `Confirmar ${formatCLP(displayTotal)} por WhatsApp →`
-                  : `Pagar ${formatCLP(displayTotal)} con Mercado Pago →`}
+                ? paymentMethod === "in_store"
+                  ? "Registrando pedido..."
+                  : paymentMethod === "bank_transfer"
+                    ? "Redirigiendo a WhatsApp..."
+                    : "Redirigiendo a Mercado Pago..."
+                : paymentMethod === "in_store"
+                  ? `Confirmar pedido · Pago en local (${formatCLP(displayTotal)}) →`
+                  : paymentMethod === "bank_transfer"
+                    ? `Confirmar ${formatCLP(displayTotal)} por WhatsApp →`
+                    : `Pagar ${formatCLP(displayTotal)} con Mercado Pago →`}
             </button>
           </form>
 
-          <p className="flex items-center justify-center gap-1.5 text-center text-xs text-[#A8A095]">
+          <p className="flex items-center justify-center gap-1.5 text-center text-[11.5px] text-[#A8A095]">
             <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37]" />
-            {paymentMethod === "bank_transfer"
-              ? "Coordinas el pago directo con la tienda por WhatsApp"
-              : "Pago procesado de forma segura por Mercado Pago"}
+            {paymentMethod === "in_store"
+              ? "Pedido queda pendiente de confirmación de pago en tienda"
+              : paymentMethod === "bank_transfer"
+                ? "Coordinas el pago directo con la tienda por WhatsApp"
+                : "Pago procesado de forma segura por Mercado Pago"}
           </p>
         </div>
       </aside>

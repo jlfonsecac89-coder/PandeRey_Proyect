@@ -27,8 +27,8 @@ export default async function CheckoutPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-8 md:px-6 md:py-12">
-      <nav aria-label="Ruta" className="mb-3 text-[13px] text-[#A8A095]">
+    <div className="mx-auto max-w-[1060px] px-4 py-6 md:px-6 md:py-8">
+      <nav aria-label="Ruta" className="mb-2 text-[12.5px] text-[#A8A095]">
         <Link href="/" className="hover:text-[#D4AF37]">
           Inicio
         </Link>{" "}
@@ -38,18 +38,18 @@ export default async function CheckoutPage() {
         </Link>{" "}
         / <span className="text-[#F5F1E6]">Finalizar compra</span>
       </nav>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#D4AF37]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
             Confirmación de pedido
           </p>
-          <h1 className="mt-1 font-display text-3xl font-semibold text-[#FFFFFF] md:text-4xl">
+          <h1 className="mt-0.5 font-display text-2xl font-semibold text-[#FFFFFF] md:text-3xl">
             Finalizar compra
           </h1>
         </div>
         <Link
           href="/carrito"
-          className="inline-flex min-h-10 items-center rounded-full border border-[#2E2820] bg-[#141412] px-4 text-[13px] font-medium text-[#F5F1E6] transition-colors hover:border-[#D4AF37] hover:text-[#D4AF37]"
+          className="inline-flex min-h-9 items-center rounded-full border border-[#2E2820] bg-[#141412] px-3.5 text-[12.5px] font-medium text-[#F5F1E6] transition-colors hover:border-[#D4AF37] hover:text-[#D4AF37]"
         >
           ← Volver al carrito
         </Link>

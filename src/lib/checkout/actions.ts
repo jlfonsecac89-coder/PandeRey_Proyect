@@ -362,7 +362,8 @@ export async function createCheckoutPreference(
   const addressId = String(formData.get("address_id") || "") || null;
   const scheduledAtRaw = String(formData.get("scheduled_at") || "") || null;
   const paymentMethodRaw = String(formData.get("payment_method") || "mercadopago");
-  const paymentMethod = paymentMethodRaw === "bank_transfer" ? "bank_transfer" : "mercadopago";
+  const isPayInStore = paymentMethodRaw === "in_store";
+  const paymentMethod = paymentMethodRaw === "bank_transfer" || isPayInStore ? "bank_transfer" : "mercadopago";
 
   if (deliveryMethod !== "pickup" && deliveryMethod !== "shipping") {
     return { error: "Elige un método de entrega." };
@@ -373,8 +374,11 @@ export async function createCheckoutPreference(
   if (deliveryMethod === "shipping" && !modules.delivery) {
     return { error: "Por ahora solo atendemos con retiro en tienda." };
   }
-  if (paymentMethod === "bank_transfer" && !modules.bank_transfer) {
-    return { error: "Por ahora solo se puede pagar con Mercado Pago." };
+  if (paymentMethodRaw === "bank_transfer" && !modules.bank_transfer) {
+    return { error: "Por ahora no está habilitada la transferencia por WhatsApp." };
+  }
+  if (isPayInStore && deliveryMethod !== "pickup") {
+    return { error: "El pago en local solo aplica para retiro en tienda." };
   }
   if (!storeId) return { error: "Elige una sucursal." };
   if (deliveryMethod === "shipping" && !addressId) {
@@ -492,7 +496,7 @@ export async function createCheckoutPreference(
     .maybeSingle();
   if (!store) return { error: "Sucursal inválida." };
 
-  if (paymentMethod === "bank_transfer" && !store.social_links?.whatsapp) {
+  if (paymentMethodRaw === "bank_transfer" && !store.social_links?.whatsapp) {
     return { error: "Esta sucursal todavía no tiene WhatsApp configurado para pagos por transferencia." };
   }
 
@@ -870,6 +874,10 @@ export async function createCheckoutPreference(
   // que el equipo confirme el depósito a mano (confirmBankTransferPayment,
   // lib/orders/actions.ts) y al cliente se lo manda directo a WhatsApp con
   // el pedido y el monto ya escritos, para que no tenga que explicarlo de cero.
+  if (isPayInStore) {
+    redirect(`/checkout/resultado?status=pending&external_reference=${encodeURIComponent(order.id)}`);
+  }
+
   if (paymentMethod === "bank_transfer") {
     const whatsappBase = store.social_links!.whatsapp as string;
     const message = `Hola! Quiero pagar por transferencia mi pedido #${order.id.slice(0, 8).toUpperCase()} por ${formatCLP(total)}.`;
