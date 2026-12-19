@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -26,18 +27,41 @@ export default async function CheckoutPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#D4AF37]">Paso 2 de 2 · Checkout</p>
-      <h1 className="mt-1 font-display text-3xl font-medium text-white">Finalizar compra</h1>
-      <div className="mt-6 rounded-2xl border border-[#2E2820] bg-[#141412] p-5 sm:p-8">
-        <CheckoutForm
-          addresses={addresses ?? []}
-          stores={stores ?? []}
-          deliveryEnabled={modules.delivery}
-          bankTransferEnabled={modules.bank_transfer}
-          campaigns={campaigns}
-        />
+    <div className="mx-auto max-w-[1280px] px-4 py-8 md:px-6 md:py-12">
+      <nav aria-label="Ruta" className="mb-3 text-[13px] text-[#A8A095]">
+        <Link href="/" className="hover:text-[#D4AF37]">
+          Inicio
+        </Link>{" "}
+        /{" "}
+        <Link href="/carrito" className="hover:text-[#D4AF37]">
+          Carrito
+        </Link>{" "}
+        / <span className="text-[#F5F1E6]">Finalizar compra</span>
+      </nav>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#D4AF37]">
+            Confirmación de pedido
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-semibold text-[#FFFFFF] md:text-4xl">
+            Finalizar compra
+          </h1>
+        </div>
+        <Link
+          href="/carrito"
+          className="inline-flex min-h-10 items-center rounded-full border border-[#2E2820] bg-[#141412] px-4 text-[13px] font-medium text-[#F5F1E6] transition-colors hover:border-[#D4AF37] hover:text-[#D4AF37]"
+        >
+          ← Volver al carrito
+        </Link>
       </div>
+
+      <CheckoutForm
+        addresses={addresses ?? []}
+        stores={stores ?? []}
+        deliveryEnabled={modules.delivery}
+        bankTransferEnabled={modules.bank_transfer}
+        campaigns={campaigns}
+      />
     </div>
   );
 }

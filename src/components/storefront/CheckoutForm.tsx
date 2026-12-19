@@ -64,7 +64,7 @@ const STEPS: { key: Step; label: string }[] = [
 ];
 
 const inputClass =
-  "w-full rounded-lg border border-charcoal-border bg-background px-3 py-2 text-sm outline-none transition focus:border-gold";
+  "w-full rounded-xl border border-[#2E2820] bg-[#0B0B0B] px-3.5 py-2.5 text-sm text-[#FFFFFF] placeholder:text-[#A8A095] outline-none transition focus:border-[#D4AF37]";
 
 type StepStatus = "done" | "active" | "upcoming";
 
@@ -309,7 +309,7 @@ export function CheckoutForm({
             etiquetas en otra debajo, alineadas por el mismo reparto
             flex-1/last:flex-initial, así se ven siempre (también en
             mobile) sin que el conector se rompa. */}
-        <div className="rounded-2xl border border-crust-soft bg-masa p-4 backdrop-blur-sm">
+        <div className="rounded-2xl border border-[#2E2820] bg-[#141412] p-4 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             {visibleSteps.map((s, i) => {
               const stepStatus = statusFor(s.key);
@@ -321,15 +321,15 @@ export function CheckoutForm({
                     onClick={() => stepStatus === "done" && setStep(s.key)}
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${
                       stepStatus === "active"
-                        ? "bg-gold text-ink"
+                        ? "bg-[#D4AF37] text-[#0B0B0B]"
                         : stepStatus === "done"
-                          ? "cursor-pointer bg-gold/20 text-gold"
-                          : "bg-crust-soft text-foreground-muted"
+                          ? "cursor-pointer bg-[#D4AF37]/20 text-[#D4AF37]"
+                          : "bg-[#2E2820] text-[#A8A095]"
                     }`}
                   >
                     {stepStatus === "done" ? <Check className="h-4 w-4" /> : i + 1}
                   </button>
-                  {i < visibleSteps.length - 1 && <div className="mx-2 h-px flex-1 bg-crust-soft sm:mx-4" />}
+                  {i < visibleSteps.length - 1 && <div className="mx-2 h-px flex-1 bg-[#2E2820] sm:mx-4" />}
                 </div>
               );
             })}
@@ -341,7 +341,7 @@ export function CheckoutForm({
                 <span
                   key={s.key}
                   className={`flex-1 text-center text-[9px] font-bold uppercase leading-tight tracking-wide last:flex-initial sm:text-[10px] sm:tracking-widest ${
-                    stepStatus === "active" ? "text-foreground" : "text-foreground-muted"
+                    stepStatus === "active" ? "text-foreground" : "text-[#A8A095]"
                   }`}
                 >
                   {s.label}
@@ -352,18 +352,18 @@ export function CheckoutForm({
         </div>
 
         {/* Tarjeta del paso activo */}
-        <div className="rounded-2xl border border-crust-soft bg-masa p-6 shadow-card sm:p-8">
+        <div className="rounded-2xl border border-[#2E2820] bg-[#141412] p-6 shadow-card sm:p-8">
         {step === "entrega" && (
           <div className="space-y-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold/10 text-xs font-bold text-gold">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D4AF37]/10 text-xs font-bold text-[#D4AF37]">
                 {visibleSteps.findIndex((s) => s.key === "entrega") + 1}
               </span>
               <h2 className="font-display text-lg text-foreground">Entrega</h2>
             </div>
             <section>
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
-                <Store className="h-4 w-4 text-gold-dark" />
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-[#A8A095]">
+                <Store className="h-4 w-4 text-[#D4AF37]-dark" />
                 Sucursal
               </h2>
               {stores.length === 0 && (
@@ -377,8 +377,8 @@ export function CheckoutForm({
                     key={store.id}
                     className={`flex items-center gap-3 rounded-lg border p-3 text-sm transition ${
                       storeId === store.id
-                        ? "border-gold bg-gold/5 ring-1 ring-gold"
-                        : "border-charcoal-border hover:border-gold-dark/60"
+                        ? "border-[#D4AF37] bg-[#D4AF37]/5 ring-1 ring-[#D4AF37]"
+                        : "border-[#2E2820] hover:border-[#D4AF37]-dark/60"
                     }`}
                   >
                     <input
@@ -391,7 +391,7 @@ export function CheckoutForm({
                     <span>
                       <span className="block font-medium text-foreground">{store.name}</span>
                       {store.contact_address && (
-                        <span className="block text-xs text-foreground-muted">{store.contact_address}</span>
+                        <span className="block text-xs text-[#A8A095]">{store.contact_address}</span>
                       )}
                     </span>
                   </label>
@@ -400,7 +400,7 @@ export function CheckoutForm({
             </section>
 
             <section>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-[#A8A095]">
                 Método de entrega
               </h2>
               <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -429,14 +429,14 @@ export function CheckoutForm({
                       type="button"
                       onClick={() => setDeliveryMethod(value)}
                       className={`flex flex-col gap-3 rounded-lg border p-4 text-left transition ${
-                        selected ? "border-gold bg-gold/5 ring-1 ring-gold" : "border-charcoal-border hover:border-gold-dark/60"
+                        selected ? "border-[#D4AF37] bg-[#D4AF37]/5 ring-1 ring-[#D4AF37]" : "border-[#2E2820] hover:border-[#D4AF37]-dark/60"
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <Icon className={`h-5 w-5 ${selected ? "text-gold" : "text-foreground-muted"}`} />
+                        <Icon className={`h-5 w-5 ${selected ? "text-[#D4AF37]" : "text-[#A8A095]"}`} />
                         <span
                           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                            selected ? "border-gold bg-gold" : "border-charcoal-border"
+                            selected ? "border-[#D4AF37] bg-[#D4AF37]" : "border-[#2E2820]"
                           }`}
                         >
                           {selected && <span className="h-1.5 w-1.5 rounded-full bg-ink" />}
@@ -444,7 +444,7 @@ export function CheckoutForm({
                       </div>
                       <span>
                         <span className="block text-sm font-medium text-foreground">{title}</span>
-                        <span className="mt-0.5 block text-xs text-foreground-muted">{desc}</span>
+                        <span className="mt-0.5 block text-xs text-[#A8A095]">{desc}</span>
                       </span>
                     </button>
                   );
@@ -462,7 +462,7 @@ export function CheckoutForm({
               type="button"
               disabled={!canLeaveEntrega}
               onClick={() => setStep(deliveryMethod === "shipping" ? "direccion" : "programar")}
-              className="w-full rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-ink shadow-card transition hover:bg-gold-hover disabled:opacity-50"
+              className="w-full rounded-full bg-[#D4AF37] px-5 py-2.5 text-sm font-semibold text-[#0B0B0B] shadow-card transition hover:bg-[#D4AF37]-hover disabled:opacity-50"
             >
               Continuar
             </button>
@@ -472,17 +472,17 @@ export function CheckoutForm({
         {step === "direccion" && (
           <div className="space-y-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold/10 text-xs font-bold text-gold">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D4AF37]/10 text-xs font-bold text-[#D4AF37]">
                 {visibleSteps.findIndex((s) => s.key === "direccion") + 1}
               </span>
               <h2 className="font-display text-lg text-foreground">Dirección</h2>
             </div>
             <section>
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
-                <MapPin className="h-4 w-4 text-gold-dark" />
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-[#A8A095]">
+                <MapPin className="h-4 w-4 text-[#D4AF37]-dark" />
                 Tu dirección
               </h2>
-              <p className="mt-1 text-xs text-foreground-muted">
+              <p className="mt-1 text-xs text-[#A8A095]">
                 La necesitamos para calcular el costo y la cobertura del despacho.
               </p>
 
@@ -493,8 +493,8 @@ export function CheckoutForm({
                       key={addr.id}
                       className={`flex items-center gap-3 rounded-lg border p-3 text-sm transition ${
                         addressId === addr.id
-                          ? "border-gold bg-gold/5 ring-1 ring-gold"
-                          : "border-charcoal-border hover:border-gold-dark/60"
+                          ? "border-[#D4AF37] bg-[#D4AF37]/5 ring-1 ring-[#D4AF37]"
+                          : "border-[#2E2820] hover:border-[#D4AF37]-dark/60"
                       }`}
                     >
                       <input
@@ -504,9 +504,9 @@ export function CheckoutForm({
                         checked={addressId === addr.id}
                         onChange={() => setAddressId(addr.id)}
                       />
-                      <MapPin className="h-4 w-4 shrink-0 text-gold-dark" />
+                      <MapPin className="h-4 w-4 shrink-0 text-[#D4AF37]-dark" />
                       <span>
-                        {addr.label && <span className="font-medium text-gold-dark">{addr.label}: </span>}
+                        {addr.label && <span className="font-medium text-[#D4AF37]-dark">{addr.label}: </span>}
                         {addr.calle} {addr.numero}
                         {addr.housing_type === "departamento" && addr.depto_numero
                           ? `, depto. ${addr.depto_numero}`
@@ -518,7 +518,7 @@ export function CheckoutForm({
                   <button
                     type="button"
                     onClick={() => setAddingAddress(true)}
-                    className="text-xs text-gold-hover underline"
+                    className="text-xs text-[#D4AF37]-hover underline"
                   >
                     Agregar otra dirección
                   </button>
@@ -577,7 +577,7 @@ export function CheckoutForm({
                     <button
                       type="submit"
                       disabled={addressPending}
-                      className="rounded-md bg-gold px-4 py-1.5 text-sm font-medium text-ink hover:bg-gold-hover disabled:opacity-50"
+                      className="rounded-md bg-[#D4AF37] px-4 py-1.5 text-sm font-medium text-[#0B0B0B] hover:bg-[#D4AF37]-hover disabled:opacity-50"
                     >
                       {addressPending ? "Ubicando..." : "Guardar dirección"}
                     </button>
@@ -585,7 +585,7 @@ export function CheckoutForm({
                       <button
                         type="button"
                         onClick={() => setAddingAddress(false)}
-                        className="rounded-md border border-charcoal-border px-4 py-1.5 text-sm text-foreground-muted"
+                        className="rounded-md border border-[#2E2820] px-4 py-1.5 text-sm text-[#A8A095]"
                       >
                         Cancelar
                       </button>
@@ -596,16 +596,16 @@ export function CheckoutForm({
             </section>
 
             <section>
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
-                <Truck className="h-4 w-4 text-gold-dark" />
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-[#A8A095]">
+                <Truck className="h-4 w-4 text-[#D4AF37]-dark" />
                 Cobertura de despacho
               </h2>
-              <div className="mt-2 rounded-lg border border-charcoal-border p-3 text-sm">
+              <div className="mt-2 rounded-lg border border-[#2E2820] p-3 text-sm">
                 {shippingPending && (
-                  <span className="block text-xs text-foreground-muted">Verificando cobertura...</span>
+                  <span className="block text-xs text-[#A8A095]">Verificando cobertura...</span>
                 )}
                 {shippingQuote && (
-                  <span className="block text-xs text-gold-hover">
+                  <span className="block text-xs text-[#D4AF37]-hover">
                     Envío {formatCLP(shippingQuote.shippingCost)}
                     {shippingQuote.distanceKm != null ? ` · ${shippingQuote.distanceKm.toFixed(1)} km` : ""}
                   </span>
@@ -632,7 +632,7 @@ export function CheckoutForm({
               <button
                 type="button"
                 onClick={() => setStep("entrega")}
-                className="rounded-full border border-charcoal-border px-5 py-2.5 text-sm text-foreground-muted transition hover:border-gold-dark hover:text-gold"
+                className="rounded-full border border-[#2E2820] px-5 py-2.5 text-sm text-[#A8A095] transition hover:border-[#D4AF37]-dark hover:text-[#D4AF37]"
               >
                 Atrás
               </button>
@@ -640,7 +640,7 @@ export function CheckoutForm({
                 type="button"
                 disabled={!canLeaveDireccion}
                 onClick={() => setStep("programar")}
-                className="flex-1 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-ink shadow-card transition hover:bg-gold-hover disabled:opacity-50"
+                className="flex-1 rounded-full bg-[#D4AF37] px-5 py-2.5 text-sm font-semibold text-[#0B0B0B] shadow-card transition hover:bg-[#D4AF37]-hover disabled:opacity-50"
               >
                 Continuar
               </button>
@@ -651,15 +651,15 @@ export function CheckoutForm({
         {step === "programar" && (
           <div className="space-y-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold/10 text-xs font-bold text-gold">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D4AF37]/10 text-xs font-bold text-[#D4AF37]">
                 {visibleSteps.findIndex((s) => s.key === "programar") + 1}
               </span>
               <h2 className="font-display text-lg text-foreground">{campaign ? "Fechas de retiro" : "Fecha y hora"}</h2>
             </div>
             {campaign ? (
               <section>
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
-                  <CalendarClock className="h-4 w-4 text-gold-dark" />
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-[#A8A095]">
+                  <CalendarClock className="h-4 w-4 text-[#D4AF37]-dark" />
                   Días de retiro
                 </h2>
                 {campaignMixed ? (
@@ -678,17 +678,17 @@ export function CheckoutForm({
               </section>
             ) : (
             <section>
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
-                <CalendarClock className="h-4 w-4 text-gold-dark" />
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-[#A8A095]">
+                <CalendarClock className="h-4 w-4 text-[#D4AF37]-dark" />
                 {deliveryMethod === "pickup" ? "Fecha y hora de retiro" : "Fecha y hora de despacho"}
               </h2>
-              <p className="mt-1 text-xs text-foreground-muted">
+              <p className="mt-1 text-xs text-[#A8A095]">
                 Elige cuándo {deliveryMethod === "pickup" ? "vas a retirar" : "quieres recibir"} tu pedido — hasta 3
                 días desde hoy, en bloques de 15 minutos.
               </p>
 
               {scheduleLoading && (
-                <p className="mt-3 text-xs text-foreground-muted">Cargando horarios disponibles...</p>
+                <p className="mt-3 text-xs text-[#A8A095]">Cargando horarios disponibles...</p>
               )}
 
               {!scheduleLoading && scheduleDays.length === 0 && (
@@ -711,8 +711,8 @@ export function CheckoutForm({
                         }}
                         className={`rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition ${
                           selectedDayIso === d.dateIso
-                            ? "border-gold bg-gold/10 text-gold"
-                            : "border-charcoal-border text-foreground-muted hover:border-gold-dark/60"
+                            ? "border-[#D4AF37] bg-[#D4AF37]/10 text-[#D4AF37]"
+                            : "border-[#2E2820] text-[#A8A095] hover:border-[#D4AF37]-dark/60"
                         }`}
                       >
                         {d.label}
@@ -722,7 +722,7 @@ export function CheckoutForm({
 
                   {selectedDay && (
                     <div className="mt-3">
-                      <label htmlFor="slot_select" className="mb-1 block text-xs text-foreground-muted">
+                      <label htmlFor="slot_select" className="mb-1 block text-xs text-[#A8A095]">
                         Horario
                       </label>
                       <select
@@ -762,7 +762,7 @@ export function CheckoutForm({
               <button
                 type="button"
                 onClick={() => setStep(deliveryMethod === "shipping" ? "direccion" : "entrega")}
-                className="rounded-full border border-charcoal-border px-5 py-2.5 text-sm text-foreground-muted transition hover:border-gold-dark hover:text-gold"
+                className="rounded-full border border-[#2E2820] px-5 py-2.5 text-sm text-[#A8A095] transition hover:border-[#D4AF37]-dark hover:text-[#D4AF37]"
               >
                 Atrás
               </button>
@@ -770,7 +770,7 @@ export function CheckoutForm({
                 type="button"
                 disabled={!canLeavePrograma}
                 onClick={() => setStep("pago")}
-                className="flex-1 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-ink shadow-card transition hover:bg-gold-hover disabled:opacity-50"
+                className="flex-1 rounded-full bg-[#D4AF37] px-5 py-2.5 text-sm font-semibold text-[#0B0B0B] shadow-card transition hover:bg-[#D4AF37]-hover disabled:opacity-50"
               >
                 Continuar
               </button>
@@ -781,14 +781,14 @@ export function CheckoutForm({
         {step === "pago" && (
           <div className="space-y-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold/10 text-xs font-bold text-gold">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D4AF37]/10 text-xs font-bold text-[#D4AF37]">
                 {visibleSteps.findIndex((s) => s.key === "pago") + 1}
               </span>
               <h2 className="font-display text-lg text-foreground">Pago</h2>
             </div>
             <section>
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
-                <CreditCard className="h-4 w-4 text-gold-dark" />
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-[#A8A095]">
+                <CreditCard className="h-4 w-4 text-[#D4AF37]-dark" />
                 Forma de pago
               </h2>
               <div className="mt-2 space-y-2">
@@ -815,7 +815,7 @@ export function CheckoutForm({
                     <label
                       key={value}
                       className={`flex items-center gap-3 rounded-lg border p-3 text-sm transition ${
-                        selected ? "border-gold bg-gold/5 ring-1 ring-gold" : "border-charcoal-border hover:border-gold-dark/60"
+                        selected ? "border-[#D4AF37] bg-[#D4AF37]/5 ring-1 ring-[#D4AF37]" : "border-[#2E2820] hover:border-[#D4AF37]-dark/60"
                       }`}
                     >
                       <input
@@ -825,10 +825,10 @@ export function CheckoutForm({
                         checked={selected}
                         onChange={() => setPaymentMethod(value)}
                       />
-                      <Icon className={`h-5 w-5 shrink-0 ${selected ? "text-gold" : "text-foreground-muted"}`} />
+                      <Icon className={`h-5 w-5 shrink-0 ${selected ? "text-[#D4AF37]" : "text-[#A8A095]"}`} />
                       <span>
                         <span className="block font-medium text-foreground">{title}</span>
-                        <span className="block text-xs text-foreground-muted">{desc}</span>
+                        <span className="block text-xs text-[#A8A095]">{desc}</span>
                       </span>
                     </label>
                   );
@@ -858,14 +858,14 @@ export function CheckoutForm({
                 <button
                   type="button"
                   onClick={() => setStep("programar")}
-                  className="rounded-full border border-charcoal-border px-5 py-2.5 text-sm text-foreground-muted transition hover:border-gold-dark hover:text-gold"
+                  className="rounded-full border border-[#2E2820] px-5 py-2.5 text-sm text-[#A8A095] transition hover:border-[#D4AF37]-dark hover:text-[#D4AF37]"
                 >
                   Atrás
                 </button>
                 <button
                   type="submit"
                   disabled={checkoutPending || !storeId || (deliveryMethod === "shipping" && !addressId)}
-                  className="flex-1 rounded-full bg-gold px-5 py-3 text-sm font-semibold text-ink shadow-card transition hover:bg-gold-hover disabled:opacity-50"
+                  className="flex-1 rounded-full bg-[#D4AF37] px-5 py-3 text-sm font-semibold text-[#0B0B0B] shadow-card transition hover:bg-[#D4AF37]-hover disabled:opacity-50"
                 >
                   {checkoutPending
                     ? paymentMethod === "bank_transfer"
@@ -884,12 +884,12 @@ export function CheckoutForm({
 
       {/* Columna derecha: resumen, siempre visible */}
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-        <div className="rounded-2xl border border-crust-soft bg-masa p-6 shadow-card">
-          <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
-            <ClipboardList className="h-4 w-4 text-gold-dark" />
+        <div className="rounded-2xl border border-[#2E2820] bg-[#141412] p-6 shadow-card">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-[#A8A095]">
+            <ClipboardList className="h-4 w-4 text-[#D4AF37]-dark" />
             Resumen del pedido
           </h2>
-          <ul className="mt-3 divide-y divide-charcoal-border/60 text-sm text-foreground-muted">
+          <ul className="mt-3 divide-y divide-charcoal-border/60 text-sm text-[#A8A095]">
             {items.map((item) => {
               const lineTotal = cartItemUnitPrice(item) * item.quantity;
               const { neto } = splitIva(lineTotal);
@@ -904,13 +904,13 @@ export function CheckoutForm({
             })}
           </ul>
 
-          <div className="mt-3 space-y-1 border-t border-charcoal-border pt-3 text-sm">
+          <div className="mt-3 space-y-1 border-t border-[#2E2820] pt-3 text-sm">
             <div className="flex justify-between">
-              <span className="text-foreground-muted">Neto</span>
+              <span className="text-[#A8A095]">Neto</span>
               <span className="text-foreground">{formatCLP(splitIva(subtotal).neto)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-muted">IVA (19%)</span>
+              <span className="text-[#A8A095]">IVA (19%)</span>
               <span className="text-foreground">{formatCLP(splitIva(subtotal).iva)}</span>
             </div>
             {/* El envío recién se muestra una vez que el paso de dirección lo
@@ -918,7 +918,7 @@ export function CheckoutForm({
                 valor provisorio. */}
             {deliveryMethod === "shipping" && shippingKnown && (
               <div className="flex justify-between">
-                <span className="text-foreground-muted">Envío</span>
+                <span className="text-[#A8A095]">Envío</span>
                 <span className="text-foreground">{formatCLP(shippingCost)}</span>
               </div>
             )}
@@ -929,16 +929,16 @@ export function CheckoutForm({
               </span>
             </div>
             {couponPreview?.ok && (
-              <div className="flex justify-between text-gold-hover">
+              <div className="flex justify-between text-[#D4AF37]-hover">
                 <span>Descuento ({couponCode.trim().toUpperCase()})</span>
                 <span>-{formatCLP(couponPreview.discountClp)}</span>
               </div>
             )}
           </div>
 
-          <div className="mt-4 space-y-3 border-t border-charcoal-border pt-3">
+          <div className="mt-4 space-y-3 border-t border-[#2E2820] pt-3">
             <div>
-              <label htmlFor="coupon" className="flex items-center gap-1.5 text-xs text-foreground-muted">
+              <label htmlFor="coupon" className="flex items-center gap-1.5 text-xs text-[#A8A095]">
                 <Tag className="h-3.5 w-3.5" />
                 Cupón de descuento
               </label>
@@ -950,10 +950,10 @@ export function CheckoutForm({
                 className={`mt-1 uppercase ${inputClass}`}
               />
               {couponPreviewLoading && (
-                <p className="mt-1 text-xs text-foreground-muted">Verificando cupón...</p>
+                <p className="mt-1 text-xs text-[#A8A095]">Verificando cupón...</p>
               )}
               {!couponPreviewLoading && couponPreview?.ok && (
-                <p className="mt-1 text-xs text-gold-hover">
+                <p className="mt-1 text-xs text-[#D4AF37]-hover">
                   Cupón aplicado: -{formatCLP(couponPreview.discountClp)}
                 </p>
               )}
@@ -963,22 +963,22 @@ export function CheckoutForm({
             </div>
           </div>
 
-          <div className="mt-4 border-t border-charcoal-border pt-4">
+          <div className="mt-4 border-t border-[#2E2820] pt-4">
             <div className="flex justify-between text-lg font-semibold">
               <span className="text-foreground">Total</span>
-              <span className="text-gold">
+              <span className="text-[#D4AF37]">
                 {formatCLP(shippingKnown ? total : Math.max(subtotal - couponDiscount, 0))}
               </span>
             </div>
-            <p className="text-right text-xs text-foreground-muted/70">
+            <p className="text-right text-xs text-[#A8A095]/70">
               IVA incluido
               {deliveryMethod === "shipping" && !shippingKnown ? " · envío se calcula en el paso de dirección" : ""}
             </p>
           </div>
         </div>
 
-        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-foreground-muted/70">
-          <ShieldCheck className="h-3.5 w-3.5 text-gold-dark" />
+        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-[#A8A095]/70">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37]-dark" />
           {step === "pago" && paymentMethod === "bank_transfer"
             ? "Coordinas el pago directo con la tienda por WhatsApp"
             : "Pago procesado de forma segura por Mercado Pago"}
