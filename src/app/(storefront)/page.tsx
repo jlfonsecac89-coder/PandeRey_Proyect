@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatBusinessHours, type BusinessHours } from "@/lib/stores/schedule";
 import { ModernHeroCarousel } from "@/components/storefront/ModernHeroCarousel";
@@ -55,7 +56,17 @@ const CATEGORY_PHOTOS = [
   "/preview/empanada.jpg",
 ];
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ code?: string; next?: string }>;
+}) {
+  const sp = await searchParams;
+  if (sp?.code) {
+    redirect(
+      `/auth/callback?code=${encodeURIComponent(sp.code)}${sp.next ? `&next=${encodeURIComponent(sp.next)}` : ""}`,
+    );
+  }
   const supabase = await createClient();
   const publicBaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 

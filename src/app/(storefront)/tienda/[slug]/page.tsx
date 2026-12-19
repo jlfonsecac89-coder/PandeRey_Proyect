@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/session";
@@ -7,7 +8,7 @@ import { getProductCampaigns } from "@/lib/campaigns/campaigns";
 import { AddToCartForm } from "@/components/storefront/AddToCartForm";
 import { RedeemPointsButton } from "@/components/storefront/RedeemPointsButton";
 import { ProductReviews } from "@/components/storefront/ProductReviews";
-import { DepartmentIcon } from "@/components/storefront/DepartmentIcon";
+import { ModernProductGallery } from "@/components/storefront/ModernProductGallery";
 
 export default async function ProductoDetallePage({
   params,
@@ -53,8 +54,6 @@ export default async function ProductoDetallePage({
     .limit(1)
     .maybeSingle();
 
-  // Mismo criterio que el canje del servidor: no se ofrece canje de un producto
-  // no disponible ni de uno en campaña por encargo.
   const redeemable = product.is_available && campaign?.phase !== "open" && campaign?.phase !== "closed";
 
   let redeemInfo: { pointsBalance: number; storeId: string } | null = null;
@@ -78,102 +77,125 @@ export default async function ProductoDetallePage({
     .eq("status", "approved")
     .order("created_at", { ascending: false });
 
+  const available = product.is_available && !ordersClosed;
+  const byOrder = campaign?.phase === "open";
+
   return (
-    <div className="mx-auto grid max-w-4xl grid-cols-1 gap-10 px-6 py-10 sm:grid-cols-2">
-      <div className="aspect-square overflow-hidden rounded-2xl border border-charcoal-border bg-background-elevated shadow-card">
-        {images[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={`${publicBaseUrl}/${images[0].storage_path}`}
-            alt={product.name}
-            className="h-full w-full object-cover"
+    <div className="mx-auto max-w-[1280px] px-4 py-8 md:px-6 md:py-10">
+      <div className="grid gap-8 md:grid-cols-12 md:gap-10">
+        <div className="min-w-0 md:col-span-6">
+          <ModernProductGallery
+            images={images.map((i) => i.storage_path)}
+            publicBaseUrl={publicBaseUrl}
+            name={product.name}
+            soldOut={!available}
           />
-        ) : (
-          <div
-            className="flex h-full items-center justify-center text-gold-dark/40"
-            style={{
-              background:
-                "radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--color-gold) 14%, transparent), transparent 70%)",
-            }}
-          >
-            <DepartmentIcon name={product.name} className="h-16 w-16" />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6 md:col-span-6 md:pt-2">
+          <nav aria-label="Ruta" className="text-[13px] text-[#A8A095]">
+            <Link href="/" className="hover:text-[#D4AF37]">
+              Inicio
+            </Link>{" "}
+            /{" "}
+            <Link href="/tienda" className="hover:text-[#D4AF37]">
+              Tienda
+            </Link>{" "}
+            / <span className="text-[#F5F1E6]">{product.name}</span>
+          </nav>
+
+          <div>
+            <h1 className="font-display text-3xl font-semibold text-[#FFFFFF] md:text-4xl">{product.name}</h1>
+            <div className="mt-3 flex flex-wrap items-baseline gap-3">
+              {clearancePct ? (
+                <>
+                  <span className="text-2xl font-semibold text-[#D4AF37] tabular-nums">
+                    {formatCLP(discountedPrice)}
+                  </span>
+                  <span className="text-sm text-[#A8A095] line-through tabular-nums">
+                    {formatCLP(product.price)}
+                  </span>
+                  <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-semibold text-[#FFFFFF]">
+                    Liquidación -{clearancePct}%
+                  </span>
+                </>
+              ) : (
+                <span className="text-2xl font-semibold text-[#D4AF37] tabular-nums">
+                  {formatCLP(product.price)}
+                </span>
+              )}
+            </div>
           </div>
-        )}
-      </div>
 
-      <div>
-        <h1 className="font-display text-3xl font-medium text-foreground">{product.name}</h1>
-        {clearancePct ? (
-          <p className="mt-2 text-xl text-foreground">
-            {formatCLP(discountedPrice)}{" "}
-            <span className="text-sm font-normal text-foreground-muted/60 line-through">
-              {formatCLP(product.price)}
-            </span>
-          </p>
-        ) : (
-          <p className="mt-2 text-xl font-semibold text-gold">{formatCLP(product.price)}</p>
-        )}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {clearancePct && (
-            <span className="inline-block rounded-full bg-burgundy px-2.5 py-1 text-[11px] font-medium text-foreground">
-              Liquidación -{clearancePct}%
-            </span>
+          {product.description && (
+            <p className="max-w-[50ch] text-[15px] leading-relaxed text-[#A8A095]">{product.description}</p>
           )}
-          {product.is_gluten_free && (
-            <span className="inline-block rounded-full border border-charcoal-border px-2.5 py-1 text-[11px] text-foreground-muted">
-              Sin gluten
-            </span>
-          )}
-        </div>
-        {product.description && (
-          <p className="mt-5 text-[15px] leading-relaxed text-foreground-muted">{product.description}</p>
-        )}
 
-        <div className="mt-7 border-t border-charcoal-border pt-6">
-          <AddToCartForm
-            product={{
-              id: product.id,
-              name: product.name,
-              slug: product.slug,
-              price: discountedPrice,
-              imagePath: images[0]?.storage_path ?? null,
-            }}
-            available={product.is_available && !ordersClosed}
-            unavailableLabel={ordersClosed ? "Pedidos cerrados" : undefined}
-            byOrderNote={
-              campaign?.phase === "open"
-                ? "Producto por encargo: pagas ahora y eliges en qué días retiras al finalizar la compra."
-                : undefined
-            }
-            optionGroups={optionGroups}
-          />
-        </div>
-
-        {product.points_cost != null && redeemable && (
-          <div className="mt-5 rounded-xl border border-gold-dark/30 bg-gold/5 p-4">
-            <p className="text-sm text-foreground">
-              Canjeable por <span className="font-semibold text-gold">{product.points_cost} puntos</span>
-            </p>
-            {redeemInfo ? (
-              <RedeemPointsButton
-                productId={product.id}
-                storeId={redeemInfo.storeId}
-                pointsCost={product.points_cost}
-                pointsBalance={redeemInfo.pointsBalance}
+          <ul className="flex flex-wrap gap-2 text-[13px]">
+            <li className="rounded-full border border-[#2E2820] bg-[#141412] px-3.5 py-1.5 text-[#F5F1E6]">
+              <span
+                className={`mr-2 inline-block h-1.5 w-1.5 rounded-full align-middle ${
+                  available ? "bg-[#D4AF37]" : "bg-[#A8A095]"
+                }`}
               />
-            ) : (
-              <p className="mt-1 text-xs text-foreground-muted">
-                Inicia sesión para canjear este producto con tus puntos.
-              </p>
+              {byOrder ? "Por encargo" : available ? "Disponible" : ordersClosed ? "Pedidos cerrados" : "No disponible"}
+            </li>
+            <li className="rounded-full border border-[#2E2820] bg-[#141412] px-3.5 py-1.5 text-[#F5F1E6]">
+              Retiro en tienda · sin costo
+            </li>
+            {product.is_gluten_free && (
+              <li className="rounded-full border border-[#2E2820] bg-[#141412] px-3.5 py-1.5 text-[#F5F1E6]">
+                Sin gluten
+              </li>
             )}
+          </ul>
+
+          <div className="rounded-2xl border border-[#2E2820] bg-[#141412] p-5">
+            <AddToCartForm
+              product={{
+                id: product.id,
+                name: product.name,
+                slug: product.slug,
+                price: discountedPrice,
+                imagePath: images[0]?.storage_path ?? null,
+              }}
+              available={available}
+              unavailableLabel={ordersClosed ? "Pedidos cerrados" : undefined}
+              byOrderNote={
+                byOrder
+                  ? "Producto por encargo: pagas ahora y eliges en qué días retiras al finalizar la compra."
+                  : undefined
+              }
+              optionGroups={optionGroups}
+            />
           </div>
-        )}
+
+          {product.points_cost != null && redeemable && (
+            <div className="rounded-2xl border border-[#D4AF37]/35 bg-[#D4AF37]/10 p-4">
+              <p className="text-sm text-[#F5F1E6]">
+                Canjeable por <span className="font-semibold text-[#D4AF37]">{product.points_cost} puntos</span>
+              </p>
+              {redeemInfo ? (
+                <RedeemPointsButton
+                  productId={product.id}
+                  storeId={redeemInfo.storeId}
+                  pointsCost={product.points_cost}
+                  pointsBalance={redeemInfo.pointsBalance}
+                />
+              ) : (
+                <p className="mt-1 text-xs text-[#A8A095]">
+                  Inicia sesión para canjear este producto con tus puntos.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="border-t border-charcoal-border pt-8 sm:col-span-2">
-        <h2 className="font-display text-xl font-medium text-foreground">Reseñas</h2>
+      <section className="mt-12 border-t border-[#2E2820] pt-8">
+        <h2 className="font-display text-xl font-semibold text-[#FFFFFF]">Reseñas</h2>
         <ProductReviews reviews={reviews ?? []} />
-      </div>
+      </section>
     </div>
   );
 }

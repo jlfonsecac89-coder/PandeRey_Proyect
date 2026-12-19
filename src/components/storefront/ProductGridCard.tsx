@@ -1,40 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { Minus, Plus } from "lucide-react";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useCart } from "@/lib/cart/CartContext";
 import { buildCartItemKey } from "@/lib/cart/types";
 import { formatCLP } from "@/lib/format";
 import { DepartmentIcon } from "@/components/storefront/DepartmentIcon";
-import { Seal } from "@/components/storefront/Seal";
 
 export type ProductGridCardData = {
   id: string;
   name: string;
   slug: string;
+  description?: string | null;
   price: number;
   discountedPrice: number;
   clearancePct: number | undefined;
   isGlutenFree: boolean;
   isSpecialEvent: boolean;
   isAvailable: boolean;
-  // Pedidos de campaña cerrados: no se puede comprar, pero no es "no disponible".
   ordersClosed?: boolean;
-  // Producto en campaña con pedidos abiertos (se compra por encargo).
   byOrder?: boolean;
   imagePath: string | null;
-  // Un producto con grupos de opciones obligatorios (ej. relleno de una
-  // torta) no se puede agregar "a ciegas" desde la grilla — necesita que el
-  // cliente elija en la ficha, así que ahí no se ofrece el atajo.
+  imagePaths?: string[];
+  hasOptions?: boolean;
   canQuickAdd: boolean;
 };
 
 export function ProductGridCard({ product, publicBaseUrl }: { product: ProductGridCardData; publicBaseUrl: string }) {
   const { items, addItem, setQuantity } = useCart();
+  const [imgIdx, setImgIdx] = useState(0);
+
+  const gallery = product.imagePaths && product.imagePaths.length > 0
+    ? product.imagePaths
+    : product.imagePath
+      ? [product.imagePath]
+      : [];
+  const hasGallery = gallery.length > 1;
+  const activeImg = gallery[imgIdx] ?? gallery[0] ?? null;
 
   const cartKey = buildCartItemKey(product.id, []);
   const cartItem = items.find((i) => i.key === cartKey);
   const cartQty = cartItem?.quantity ?? 0;
+
+  const href = `/tienda/${product.slug}`;
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -62,127 +71,209 @@ export function ProductGridCard({ product, publicBaseUrl }: { product: ProductGr
   };
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#2E2820] bg-[#141412] p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#D4AF37] hover:shadow-[0_12px_36px_rgba(212,175,55,0.1)]">
-      {/* Overlay de navegación — cubre toda la tarjeta pero queda DEBAJO
-          (z-0) del botón de agregar, para que el click en "+" no dispare
-          también la navegación a la ficha del producto. */}
-      <Link href={`/tienda/${product.slug}`} className="absolute inset-0 z-0" aria-label={product.name} />
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#2E2820] bg-[#141412] p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#D4AF37]/80 hover:shadow-[0_12px_36px_rgba(212,175,55,0.08)]">
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#0B0B0B]">
+        <Link href={href} className="block h-full w-full" aria-label={product.name}>
+          {activeImg ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`${publicBaseUrl}/${activeImg}`}
+              alt={product.name}
+              className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                product.isAvailable ? "" : "grayscale brightness-75"
+              }`}
+            />
+          ) : (
+            <div
+              className="flex h-full items-center justify-center text-[#D4AF37]/40"
+              style={{
+                background:
+                  "radial-gradient(circle at 50% 40%, color-mix(in srgb, #D4AF37 14%, transparent), transparent 70%)",
+              }}
+            >
+              <DepartmentIcon name={product.name} className="h-10 w-10" />
+            </div>
+          )}
+        </Link>
 
-      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-background">
-        {product.imagePath ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={`${publicBaseUrl}/${product.imagePath}`}
-            alt={product.name}
-            className="pointer-events-none h-full w-full object-cover opacity-90 transition-all duration-700 group-hover:scale-105 group-hover:opacity-100"
-          />
-        ) : (
-          <div
-            className="pointer-events-none flex h-full items-center justify-center text-gold-dark/35"
-            style={{
-              background:
-                "radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--color-gold) 12%, transparent), transparent 70%)",
-            }}
-          >
-            <DepartmentIcon name={product.name} className="h-10 w-10" />
-          </div>
-        )}
-
-        {product.isSpecialEvent && cartQty === 0 && (
-          <div className="pointer-events-none absolute right-2 top-2 z-10 -rotate-6" aria-hidden="true">
-            <Seal size="sm" />
-          </div>
-        )}
+        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-45" />
 
         <div className="pointer-events-none absolute left-2 top-2 z-10 flex flex-col gap-1">
+          {product.byOrder && (
+            <span className="rounded-full bg-[#D4AF37] px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#0B0B0B]">
+              Por encargo
+            </span>
+          )}
           {product.clearancePct && (
-            <span className="rounded-full bg-burgundy px-2 py-0.5 text-[10px] font-medium text-foreground shadow-card">
+            <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#FFFFFF]">
               -{product.clearancePct}%
             </span>
           )}
+          {!product.byOrder && product.isSpecialEvent && product.isAvailable && (
+            <span className="rounded-full border border-[#A3835B]/60 bg-[#0B0B0B]/90 px-2.5 py-0.5 text-[10.5px] font-medium text-[#F5F1E6]">
+              Edición limitada
+            </span>
+          )}
+          {product.isGlutenFree && (
+            <span className="rounded-full border border-[#2E2820] bg-[#0B0B0B]/85 px-2.5 py-0.5 text-[10.5px] font-medium text-[#F5F1E6]">
+              Sin gluten
+            </span>
+          )}
           {!product.isAvailable && !product.ordersClosed && (
-            <span className="rounded-full bg-background px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-400 shadow-card">
+            <span className="rounded-full border border-[#A3835B]/50 bg-[#0B0B0B]/90 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#F5F1E6]">
               No disponible
             </span>
           )}
           {product.ordersClosed && (
-            <span className="rounded-full bg-background px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-400 shadow-card">
+            <span className="rounded-full border border-[#A3835B]/50 bg-[#0B0B0B]/90 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#F5F1E6]">
               Pedidos cerrados
             </span>
           )}
-          {product.byOrder && (
-            <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink shadow-card">
-              Por encargo
-            </span>
-          )}
-          {product.isSpecialEvent && (
-            <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink shadow-card">
-              Edición limitada
-            </span>
-          )}
         </div>
 
-        {cartQty > 0 && (
-          <div className="pointer-events-none absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-black/10 bg-gold text-[11px] font-black text-ink shadow-lg">
-            {cartQty}
-          </div>
-        )}
+        {cartQty > 0 ? (
+          <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-[#D4AF37] px-2.5 py-0.5 text-[11px] font-semibold text-[#0B0B0B]">
+            {cartQty} en pedido
+          </span>
+        ) : hasGallery ? (
+          <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-[#0B0B0B]/80 px-2 py-0.5 text-[10.5px] font-medium text-[#F5F1E6]">
+            {imgIdx + 1}/{gallery.length}
+          </span>
+        ) : null}
 
-        {product.canQuickAdd &&
-          (cartQty > 0 ? (
-            <div className="absolute bottom-2 right-2 z-10 flex h-9 items-center overflow-hidden rounded-lg border border-black/10 bg-gold text-ink shadow-xl">
-              <button
-                type="button"
-                onClick={handleDecrement}
-                aria-label="Quitar una unidad"
-                className="flex h-full w-7 items-center justify-center transition hover:bg-black/10 active:scale-95"
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-              <span className="min-w-[1.25rem] select-none px-1 text-center text-xs font-bold">{cartQty}</span>
-              <button
-                type="button"
-                onClick={handleIncrement}
-                aria-label="Agregar una unidad"
-                className="flex h-full w-7 items-center justify-center transition hover:bg-black/10 active:scale-95"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
+        {hasGallery && (
+          <div className="absolute inset-x-2 bottom-2 z-20 flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={handleAdd}
-              aria-label={`Agregar ${product.name} al carrito`}
-              className="absolute bottom-2 right-2 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-gold text-ink opacity-100 shadow-xl transition-all duration-300 hover:bg-gold-hover active:scale-95 md:opacity-0 md:group-hover:opacity-100"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setImgIdx((n) => (n - 1 + gallery.length) % gallery.length);
+              }}
+              aria-label={`Foto anterior de ${product.name}`}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0B0B0B]/80 text-[#FFFFFF] opacity-90 transition hover:bg-[#D4AF37] hover:text-[#0B0B0B] md:opacity-0 md:group-hover:opacity-100"
             >
-              <Plus className="h-4.5 w-4.5" />
+              <ChevronLeft className="h-3.5 w-3.5" />
             </button>
-          ))}
+            <div className="flex items-center gap-1 rounded-full bg-[#0B0B0B]/70 px-2 py-1">
+              {gallery.map((g, k) => (
+                <button
+                  key={g + k}
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setImgIdx(k);
+                  }}
+                  aria-label={`Ver foto ${k + 1} de ${product.name}`}
+                  className={`h-1.5 rounded-full transition-all ${
+                    k === imgIdx ? "w-3.5 bg-[#D4AF37]" : "w-1.5 bg-[#FFFFFF]/55 hover:bg-[#FFFFFF]"
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setImgIdx((n) => (n + 1) % gallery.length);
+              }}
+              aria-label={`Siguiente foto de ${product.name}`}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0B0B0B]/80 text-[#FFFFFF] opacity-90 transition hover:bg-[#D4AF37] hover:text-[#0B0B0B] md:opacity-0 md:group-hover:opacity-100"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="pointer-events-none relative z-0 p-2 pt-3">
-        <p className="font-display text-[15px] font-medium leading-snug text-foreground transition-colors group-hover:text-gold">
-          {product.name}
-        </p>
-        <div className="mt-1.5 flex items-center justify-between gap-2">
-          {product.clearancePct ? (
-            <p className="font-display text-sm font-semibold text-gold">
-              {formatCLP(product.discountedPrice)}{" "}
-              <span className="text-xs font-normal text-foreground-muted/60 line-through">
+      <div className="flex flex-1 flex-col pt-3">
+        <h3 className="line-clamp-2 min-h-[2.6em] text-[15px] font-semibold leading-snug text-[#FFFFFF]">
+          <Link href={href} className="transition-colors hover:text-[#D4AF37]">
+            {product.name}
+          </Link>
+        </h3>
+        {product.description ? (
+          <p className="mt-1 line-clamp-1 text-[12.5px] text-[#A8A095]">{product.description}</p>
+        ) : (
+          <p className="mt-1 text-[12px] text-[#A8A095]">Horneado artesanal del día</p>
+        )}
+
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <div className="min-w-0 leading-tight">
+            {product.clearancePct ? (
+              <div className="flex items-baseline gap-1.5">
+                <span className="block text-[15.5px] font-semibold text-[#D4AF37] tabular-nums">
+                  {formatCLP(product.discountedPrice)}
+                </span>
+                <span className="text-[11.5px] text-[#A8A095] line-through tabular-nums">
+                  {formatCLP(product.price)}
+                </span>
+              </div>
+            ) : (
+              <span className="block text-[15.5px] font-semibold text-[#FFFFFF] tabular-nums">
                 {formatCLP(product.price)}
               </span>
-            </p>
-          ) : (
-            <p className="font-display text-sm font-semibold text-gold">{formatCLP(product.price)}</p>
-          )}
-          {product.isGlutenFree && (
-            <span className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-foreground-muted">
-              Sin gluten
+            )}
+            <span className="block truncate text-[11px] text-[#A8A095]">
+              {product.hasOptions ? "Con opciones" : "por unidad"}
             </span>
+          </div>
+
+          {product.byOrder ? (
+            <Link
+              href={href}
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[#D4AF37] bg-[#D4AF37] px-3.5 text-[12.5px] font-semibold text-[#0B0B0B] transition-colors hover:bg-[#E0BE52]"
+            >
+              Encargar
+            </Link>
+          ) : product.hasOptions && product.isAvailable ? (
+            <Link
+              href={href}
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[#D4AF37]/70 bg-[#0B0B0B] px-3.5 text-[12.5px] font-semibold text-[#D4AF37] transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B]"
+            >
+              Opciones
+            </Link>
+          ) : product.canQuickAdd ? (
+            cartQty > 0 ? (
+              <div className="inline-flex h-9 shrink-0 items-center rounded-full border border-[#D4AF37] bg-[#0B0B0B] px-1 text-[#FFFFFF]">
+                <button
+                  type="button"
+                  onClick={handleDecrement}
+                  aria-label={`Quitar uno de ${product.name}`}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B]"
+                >
+                  −
+                </button>
+                <span className="w-6 text-center text-[13px] font-semibold text-[#D4AF37] tabular-nums" aria-live="polite">
+                  {cartQty}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleIncrement}
+                  aria-label={`Agregar uno más de ${product.name}`}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B]"
+                >
+                  +
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleAdd}
+                aria-label={`Agregar ${product.name} al pedido`}
+                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-[#D4AF37]/70 bg-[#0B0B0B] px-3.5 text-[12.5px] font-semibold text-[#D4AF37] transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Agregar</span>
+              </button>
+            )
+          ) : (
+            <span className="text-[12px] text-[#A8A095]">Agotado</span>
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }
