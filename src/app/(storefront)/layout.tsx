@@ -20,7 +20,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
 
   return (
     <CartProvider>
-      <div className="flex min-h-full flex-col bg-[#0B0B0B] text-white">
+      <div className="flex min-h-full flex-col overflow-x-clip bg-[#0B0B0B] text-white">
         <ModernStorefrontHeader isAuthenticated={Boolean(profile)} />
         <main className="flex-1">{children}</main>
         <StorefrontFooter

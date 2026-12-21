@@ -36,7 +36,7 @@ export function ModernHeroCarousel() {
     <section
       ref={sectionRef}
       aria-label="Portada Pan de Rey"
-      className="relative -mt-[88px] h-[min(74svh,640px)] min-h-[500px] overflow-hidden border-b border-[#2E2820] sm:-mt-[106px] lg:-mt-[130px]"
+      className="relative -mt-[88px] h-[min(74svh,640px)] min-h-[480px] overflow-hidden border-b border-[#2E2820] sm:-mt-[106px] lg:-mt-[130px] 2xl:h-[min(74svh,760px)]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -50,7 +50,7 @@ export function ModernHeroCarousel() {
       <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0B] via-[#0B0B0B]/35 to-transparent" />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(11_11_11/0.85)_0%,rgb(11_11_11/0.35)_55%,transparent_100%)]" />
 
-      <div className="mx-auto flex h-full max-w-6xl items-end px-6 pb-8 md:pb-12">
+      <div className="mx-auto flex h-full max-w-6xl items-end px-4 pb-8 sm:px-6 md:pb-12 2xl:max-w-[1440px]">
         <motion.div
           style={{ y: contentY }}
           className="relative z-10 flex w-full flex-col gap-6 will-change-transform md:flex-row md:items-end md:justify-between"
@@ -80,7 +80,7 @@ export function ModernHeroCarousel() {
                 onClick={() => setI(k)}
                 aria-label={s.label}
                 aria-pressed={k === i}
-                className={`relative h-14 w-16 overflow-hidden rounded-xl border transition md:h-16 md:w-24 ${
+                className={`relative h-12 w-14 overflow-hidden rounded-xl border transition sm:h-14 sm:w-16 md:h-16 md:w-24 ${
                   k === i ? "border-[#D4AF37] opacity-100" : "border-white/15 opacity-60 hover:opacity-95"
                 }`}
               >

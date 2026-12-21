@@ -199,7 +199,7 @@ export default async function Home({
       {/* Departamentos / Categorías desde Supabase */}
       {departments && departments.length > 0 && (
         <Reveal>
-          <section className="mx-auto max-w-6xl px-6 pt-12 md:pt-16">
+          <section className="mx-auto max-w-6xl px-4 sm:px-6 2xl:max-w-[1440px] pt-12 md:pt-16">
           <div className="mb-6 flex items-end justify-between gap-4">
             <h2 className="font-display text-2xl font-medium text-white md:text-3xl">Elige por antojo</h2>
             <Link href="/tienda" className="text-sm font-medium text-[#D4AF37] hover:underline">
@@ -234,7 +234,7 @@ export default async function Home({
 
       {/* Tres emblemas */}
       <Reveal delayMs={60}>
-        <section id="especialidades" className="scroll-mt-24 mx-auto max-w-6xl px-6 pt-14 md:pt-20">
+        <section id="especialidades" className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 2xl:max-w-[1440px] pt-14 md:pt-20">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Especialidades de la casa</p>
@@ -266,7 +266,7 @@ export default async function Home({
 
       {/* Navidad / Campaña activa */}
       <Reveal delayMs={60}>
-        <section id="navidad" className="scroll-mt-24 mx-auto max-w-6xl px-6 pt-14 md:pt-20">
+        <section id="navidad" className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 2xl:max-w-[1440px] pt-14 md:pt-20">
         <div className="grid overflow-hidden rounded-3xl border border-[#A3835B]/45 bg-[#141412] lg:grid-cols-2">
           <div className="relative min-h-[280px]">
             <Image src="/preview/jamon.jpg" alt="Pan de Jamón Pan de Rey" fill sizes="(max-width: 1024px) 100vw, 560px" className="object-cover" />
@@ -295,7 +295,7 @@ export default async function Home({
       {/* Productos destacados reales de Supabase (con + / - directo al carrito) */}
       {featuredCards.length > 0 && (
         <Reveal delayMs={60}>
-          <section className="mx-auto max-w-6xl px-6 pt-14 md:pt-20">
+          <section className="mx-auto max-w-6xl px-4 sm:px-6 2xl:max-w-[1440px] pt-14 md:pt-20">
           <div className="mb-6 flex items-end justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Catálogo en vivo</p>
@@ -321,7 +321,7 @@ export default async function Home({
 
       {/* 2. Visítanos (sección independiente) */}
       <Reveal delayMs={80}>
-        <section id="visitanos" className="scroll-mt-24 mx-auto max-w-6xl px-6 pt-12 pb-10 md:pt-16">
+        <section id="visitanos" className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 2xl:max-w-[1440px] pt-12 pb-10 md:pt-16">
         <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[#2E2820] bg-[#141412] p-6 md:flex-row md:items-center md:p-8">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Visítanos</p>

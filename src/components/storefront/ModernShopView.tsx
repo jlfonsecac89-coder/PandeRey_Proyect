@@ -95,7 +95,7 @@ export function ModernShopView({
   const currentSlide = slides[slideIdx];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 pb-16 pt-4 md:px-6 md:pt-6">
+    <div className="mx-auto max-w-[1440px] px-4 pb-16 pt-4 md:px-6 md:pt-6 2xl:max-w-[1600px]">
       {/* Carrusel compacto de novedades / campaña (igual que maqueta Modern) */}
       {currentSlide && (
         <section
@@ -107,7 +107,7 @@ export function ModernShopView({
           onFocus={() => setPaused(true)}
           onBlur={() => setPaused(false)}
         >
-          <div className="grid min-h-[224px] md:h-[248px] md:grid-cols-12">
+          <div className="grid min-h-[210px] md:min-h-[248px] md:grid-cols-12 lg:h-[256px]">
             <div className="relative z-10 flex flex-col p-5 md:col-span-6 md:px-7 md:py-6">
               <div>
                 <p className="inline-flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-wider text-[#D4AF37]">
@@ -192,8 +192,8 @@ export function ModernShopView({
         </section>
       )}
 
-      {/* Barra sticky inteligente de departamentos y filtros */}
-      <div className="sticky top-2 z-30 -mx-2 mb-5 rounded-2xl bg-[#0B0B0B]/92 px-2 py-2.5 backdrop-blur-md">
+      {/* Barra sticky inteligente de departamentos y filtros (sticky desde tablet) */}
+      <div className="-mx-2 mb-5 rounded-2xl bg-[#0B0B0B]/92 px-2 py-2.5 backdrop-blur-md md:sticky md:top-2 md:z-30">
         <nav aria-label="Filtrar por departamento" className="mb-3 flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
@@ -291,7 +291,7 @@ export function ModernShopView({
 
       {/* Grilla 2 / 3 / 4 columnas */}
       {filtered.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
           {filtered.map((product, idx) => (
             <Reveal key={product.id} delayMs={(idx % 4) * 55}>
               <ProductGridCard product={product} publicBaseUrl={publicBaseUrl} />

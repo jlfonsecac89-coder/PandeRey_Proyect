@@ -47,7 +47,7 @@ export function ModernScrollytelling() {
   const imageScale = useTransform(scrollYProgress, [0, 0.5, 1], reduceMotion ? [1, 1, 1] : [1.02, 1.08, 1.03]);
 
   return (
-    <section ref={containerRef} className="mx-auto max-w-6xl px-6 pt-14 md:pt-20">
+    <section ref={containerRef} className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 md:pt-20 2xl:max-w-[1440px]">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">

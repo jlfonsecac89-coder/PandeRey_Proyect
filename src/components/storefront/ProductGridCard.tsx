@@ -224,36 +224,36 @@ export function ProductGridCard({ product, publicBaseUrl }: { product: ProductGr
           {product.byOrder ? (
             <Link
               href={href}
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[#D4AF37] bg-[#D4AF37] px-3.5 text-[12.5px] font-semibold text-[#0B0B0B] transition-colors hover:bg-[#E0BE52]"
+              className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-[#D4AF37] bg-[#D4AF37] px-2.5 text-[11.5px] font-semibold text-[#0B0B0B] transition-colors hover:bg-[#E0BE52] sm:h-9 sm:px-3.5 sm:text-[12.5px]"
             >
               Encargar
             </Link>
           ) : product.hasOptions && product.isAvailable ? (
             <Link
               href={href}
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[#D4AF37]/70 bg-[#0B0B0B] px-3.5 text-[12.5px] font-semibold text-[#D4AF37] transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B]"
+              className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-[#D4AF37]/70 bg-[#0B0B0B] px-2.5 text-[11.5px] font-semibold text-[#D4AF37] transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B] sm:h-9 sm:px-3.5 sm:text-[12.5px]"
             >
               Opciones
             </Link>
           ) : product.canQuickAdd ? (
             cartQty > 0 ? (
-              <div className="inline-flex h-9 shrink-0 items-center rounded-full border border-[#D4AF37] bg-[#0B0B0B] px-1 text-[#FFFFFF]">
+              <div className="inline-flex h-8 shrink-0 items-center rounded-full border border-[#D4AF37] bg-[#0B0B0B] px-1 text-[#FFFFFF] sm:h-9">
                 <button
                   type="button"
                   onClick={handleDecrement}
                   aria-label={`Quitar uno de ${product.name}`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B]"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[14px] font-semibold transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B] sm:h-7 sm:w-7 sm:text-[15px]"
                 >
                   −
                 </button>
-                <span className="w-6 text-center text-[13px] font-semibold text-[#D4AF37] tabular-nums" aria-live="polite">
+                <span className="w-5 text-center text-[12px] font-semibold text-[#D4AF37] tabular-nums sm:w-6 sm:text-[13px]" aria-live="polite">
                   {cartQty}
                 </span>
                 <button
                   type="button"
                   onClick={handleIncrement}
                   aria-label={`Agregar uno más de ${product.name}`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B]"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[14px] font-semibold transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B] sm:h-7 sm:w-7 sm:text-[15px]"
                 >
                   +
                 </button>
@@ -263,7 +263,7 @@ export function ProductGridCard({ product, publicBaseUrl }: { product: ProductGr
                 type="button"
                 onClick={handleAdd}
                 aria-label={`Agregar ${product.name} al pedido`}
-                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-[#D4AF37]/70 bg-[#0B0B0B] px-3.5 text-[12.5px] font-semibold text-[#D4AF37] transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B]"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#D4AF37]/70 bg-[#0B0B0B] px-2.5 text-[11.5px] font-semibold text-[#D4AF37] transition-colors hover:bg-[#D4AF37] hover:text-[#0B0B0B] sm:h-9 sm:px-3.5 sm:text-[12.5px]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Agregar</span>

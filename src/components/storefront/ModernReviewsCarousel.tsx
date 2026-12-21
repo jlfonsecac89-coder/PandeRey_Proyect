@@ -22,7 +22,7 @@ export function ModernReviewsCarousel({ reviews }: { reviews: LandingReviewItem[
   const visible = reviews.slice(page * perPage, page * perPage + perPage);
 
   return (
-    <section id="resenas" className="mx-auto max-w-6xl px-6 pt-14 md:pt-20">
+    <section id="resenas" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 md:pt-20 2xl:max-w-[1440px]">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
