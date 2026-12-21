@@ -176,8 +176,9 @@ export function ModernShopView({
         </section>
       )}
 
-      {/* Barra de departamentos con "Todos" primero */}
-      <nav aria-label="Filtrar por departamento" className="mb-4 flex gap-2 overflow-x-auto pb-1">
+      {/* Barra sticky inteligente de departamentos y filtros */}
+      <div className="sticky top-2 z-30 -mx-2 mb-5 rounded-2xl bg-[#0B0B0B]/92 px-2 py-2.5 backdrop-blur-md">
+        <nav aria-label="Filtrar por departamento" className="mb-3 flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => setSelectedDept("todos")}
@@ -211,7 +212,7 @@ export function ModernShopView({
       </nav>
 
       {/* Búsqueda, disponibilidad y selector de orden */}
-      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-[#2E2820] bg-[#141412] p-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#2E2820] bg-[#141412] p-3">
         <label className="flex min-h-9 min-w-[200px] flex-1 items-center gap-2 rounded-full border border-[#2E2820] bg-[#0B0B0B] px-3.5 sm:max-w-[320px]">
           <Search className="h-4 w-4 shrink-0 text-[#A8A095]" />
           <input
@@ -269,6 +270,7 @@ export function ModernShopView({
           <option value="precio-desc">Precio: mayor a menor</option>
           <option value="nombre">Nombre A-Z</option>
         </select>
+      </div>
       </div>
 
       {/* Grilla 2 / 3 / 4 columnas */}

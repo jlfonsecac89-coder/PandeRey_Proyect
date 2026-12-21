@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 
 const SLIDES = [
@@ -15,6 +16,13 @@ const SLIDES = [
 export function ModernHeroCarousel() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const bgY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 72]);
 
   useEffect(() => {
     if (paused) return;
@@ -24,16 +32,19 @@ export function ModernHeroCarousel() {
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Portada Pan de Rey"
       className="relative -mt-[88px] h-[min(74svh,640px)] min-h-[500px] overflow-hidden border-b border-[#2E2820] sm:-mt-[106px] lg:-mt-[130px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {SLIDES.map((s, k) => (
-        <div key={s.src} aria-hidden={k !== i} className={`absolute inset-0 transition-opacity duration-700 ${k === i ? "opacity-100" : "opacity-0"}`}>
-          <Image src={s.src} alt={s.label} fill priority={k === 0} sizes="100vw" className="object-cover" />
-        </div>
-      ))}
+      <motion.div style={{ y: bgY }} className="pointer-events-none absolute inset-0 scale-105 will-change-transform">
+        {SLIDES.map((s, k) => (
+          <div key={s.src} aria-hidden={k !== i} className={`absolute inset-0 transition-opacity duration-700 ${k === i ? "opacity-100" : "opacity-0"}`}>
+            <Image src={s.src} alt={s.label} fill priority={k === 0} sizes="100vw" className="object-cover" />
+          </div>
+        ))}
+      </motion.div>
       <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0B] via-[#0B0B0B]/35 to-transparent" />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(11_11_11/0.85)_0%,rgb(11_11_11/0.35)_55%,transparent_100%)]" />
 
