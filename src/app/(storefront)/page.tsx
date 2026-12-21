@@ -6,6 +6,7 @@ import { formatBusinessHours, type BusinessHours } from "@/lib/stores/schedule";
 import { ModernHeroCarousel } from "@/components/storefront/ModernHeroCarousel";
 import { ProductGridCard, type ProductGridCardData } from "@/components/storefront/ProductGridCard";
 import { ModernReviewsCarousel, type LandingReviewItem } from "@/components/storefront/ModernReviewsCarousel";
+import { ModernScrollytelling } from "@/components/storefront/ModernScrollytelling";
 import { Reveal } from "@/components/storefront/Reveal";
 
 type ProductImage = { storage_path: string; sort_order: number };
@@ -259,6 +260,9 @@ export default async function Home({
         </div>
         </section>
       </Reveal>
+
+      {/* Scrollytelling: Del obrador a tu mesa */}
+      <ModernScrollytelling />
 
       {/* Navidad / Campaña activa */}
       <Reveal delayMs={60}>

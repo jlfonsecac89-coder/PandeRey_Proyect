@@ -22,7 +22,9 @@ export function ModernHeroCarousel() {
     target: sectionRef,
     offset: ["start start", "end start"],
   });
-  const bgY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 72]);
+  const bgY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 110]);
+  const bgScale = useTransform(scrollYProgress, [0, 1], [1.04, reduceMotion ? 1.04 : 1.13]);
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : -28]);
 
   useEffect(() => {
     if (paused) return;
@@ -38,7 +40,7 @@ export function ModernHeroCarousel() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <motion.div style={{ y: bgY }} className="pointer-events-none absolute inset-0 scale-105 will-change-transform">
+      <motion.div style={{ y: bgY, scale: bgScale }} className="pointer-events-none absolute inset-0 will-change-transform">
         {SLIDES.map((s, k) => (
           <div key={s.src} aria-hidden={k !== i} className={`absolute inset-0 transition-opacity duration-700 ${k === i ? "opacity-100" : "opacity-0"}`}>
             <Image src={s.src} alt={s.label} fill priority={k === 0} sizes="100vw" className="object-cover" />
@@ -49,7 +51,10 @@ export function ModernHeroCarousel() {
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(11_11_11/0.85)_0%,rgb(11_11_11/0.35)_55%,transparent_100%)]" />
 
       <div className="mx-auto flex h-full max-w-6xl items-end px-6 pb-8 md:pb-12">
-        <div className="relative z-10 flex w-full flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <motion.div
+          style={{ y: contentY }}
+          className="relative z-10 flex w-full flex-col gap-6 will-change-transform md:flex-row md:items-end md:justify-between"
+        >
           <div className="max-w-[580px]">
             <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" /> {SLIDES[i].label}
@@ -91,7 +96,7 @@ export function ModernHeroCarousel() {
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

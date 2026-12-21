@@ -171,7 +171,7 @@ export default async function TiendaPage({ searchParams }: { searchParams: Promi
   const slides: ShopCarouselSlide[] = [
     {
       eyebrow: "Lo más pedido del obrador",
-      title: "Marraqueta crujiente y panes recién horneados",
+      title: "Marraqueta crujiente y pan del día",
       subtitle: "Horneado fresco cada mañana en San Diego. Compra online y retira sin costo en sucursal.",
       image: "/preview/hero.jpg",
       ctaLabel: "Explorar Panadería",

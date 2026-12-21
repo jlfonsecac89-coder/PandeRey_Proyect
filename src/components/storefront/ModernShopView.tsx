@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { ProductGridCard, type ProductGridCardData } from "@/components/storefront/ProductGridCard";
+import { Reveal } from "@/components/storefront/Reveal";
 
 export type ShopDepartment = {
   id: string;
@@ -58,6 +60,14 @@ export function ModernShopView({
 
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const bannerRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress: bannerScroll } = useScroll({
+    target: bannerRef,
+    offset: ["start start", "end start"],
+  });
+  const bannerImgY = useTransform(bannerScroll, [0, 1], [0, reduceMotion ? 0 : 42]);
+  const bannerImgScale = useTransform(bannerScroll, [0, 1], [1.02, reduceMotion ? 1.02 : 1.1]);
 
   useEffect(() => {
     if (paused || slides.length <= 1) return;
@@ -89,6 +99,7 @@ export function ModernShopView({
       {/* Carrusel compacto de novedades / campaña (igual que maqueta Modern) */}
       {currentSlide && (
         <section
+          ref={bannerRef}
           aria-label="Novedades y campaña"
           className="relative mb-6 overflow-hidden rounded-2xl border border-[#A3835B]/45 bg-[#1C1915]"
           onMouseEnter={() => setPaused(true)}
@@ -96,22 +107,22 @@ export function ModernShopView({
           onFocus={() => setPaused(true)}
           onBlur={() => setPaused(false)}
         >
-          <div className="grid min-h-[190px] md:h-[220px] md:grid-cols-12">
-            <div className="relative z-10 flex flex-col justify-between gap-3 p-5 md:col-span-6 md:p-6">
+          <div className="grid min-h-[224px] md:h-[248px] md:grid-cols-12">
+            <div className="relative z-10 flex flex-col p-5 md:col-span-6 md:px-7 md:py-6">
               <div>
                 <p className="inline-flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-wider text-[#D4AF37]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" />
                   {currentSlide.eyebrow}
                 </p>
-                <h1 className="mt-1.5 font-display text-[1.35rem] font-semibold leading-tight text-[#FFFFFF] md:text-[1.65rem]">
+                <h1 className="mt-1.5 line-clamp-2 min-h-[2.45em] font-display text-[1.35rem] font-semibold leading-tight text-[#FFFFFF] md:text-[1.6rem]">
                   {currentSlide.title}
                 </h1>
-                <p className="mt-1.5 line-clamp-2 max-w-[46ch] text-[13.5px] leading-snug text-[#F5F1E6]/85">
+                <p className="mt-1.5 line-clamp-2 min-h-[2.7em] max-w-[46ch] text-[13.5px] leading-snug text-[#F5F1E6]/85">
                   {currentSlide.subtitle}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-3">
                 <Link
                   href={currentSlide.ctaHref}
                   className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#D4AF37] px-5 text-[13px] font-semibold text-[#0B0B0B] transition-colors hover:bg-[#E0BE52]"
@@ -156,15 +167,20 @@ export function ModernShopView({
               </div>
             </div>
 
-            <div className="relative min-h-[160px] md:col-span-6">
-              <Image
-                src={currentSlide.image}
-                alt={currentSlide.title}
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover"
-                priority
-              />
+            <div className="relative min-h-[160px] overflow-hidden md:col-span-6">
+              <motion.div
+                style={{ y: bannerImgY, scale: bannerImgScale }}
+                className="relative h-full w-full will-change-transform"
+              >
+                <Image
+                  src={currentSlide.image}
+                  alt={currentSlide.title}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className="object-cover"
+                  priority
+                />
+              </motion.div>
               <div className="absolute inset-0 bg-gradient-to-r from-[#1C1915] via-[#1C1915]/30 to-transparent md:block hidden" />
               {currentSlide.badge && (
                 <span className="absolute right-3 top-3 rounded-full border border-[#D4AF37]/40 bg-[#0B0B0B]/85 px-3 py-1 text-[11px] font-medium text-[#D4AF37]">
@@ -276,8 +292,10 @@ export function ModernShopView({
       {/* Grilla 2 / 3 / 4 columnas */}
       {filtered.length > 0 ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {filtered.map((product) => (
-            <ProductGridCard key={product.id} product={product} publicBaseUrl={publicBaseUrl} />
+          {filtered.map((product, idx) => (
+            <Reveal key={product.id} delayMs={(idx % 4) * 55}>
+              <ProductGridCard product={product} publicBaseUrl={publicBaseUrl} />
+            </Reveal>
           ))}
         </div>
       ) : (
