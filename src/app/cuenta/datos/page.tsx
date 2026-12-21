@@ -9,10 +9,6 @@ export default async function DatosPage() {
   const profile = await getCurrentProfile();
   if (!profile) return null;
 
-  // getCurrentProfile() trae el set reducido que usa el resto del sitio
-  // (layout, checks de rol) — acá hace falta además rut/género/fecha de
-  // nacimiento, así que se pide aparte en vez de inflar ese helper
-  // compartido para todos sus consumidores.
   const supabase = await createClient();
   const {
     data: { user },
@@ -25,22 +21,36 @@ export default async function DatosPage() {
   const rut = extra?.rut_encrypted ? formatRut(decryptFieldFromStorage(extra.rut_encrypted)) : "";
 
   return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-dark">Perfil</p>
-      <h1 className="mt-1 font-display text-2xl font-medium text-foreground">Mis datos</h1>
-      <div className="mt-4">
-        <ProfileForm
-          email={user?.email ?? ""}
-          fullName={profile.full_name}
-          phone={profile.phone}
-          rut={rut}
-          gender={extra?.gender ?? ""}
-          birthDate={extra?.birth_date ?? ""}
-        />
+    <div className="space-y-8">
+      <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Perfil</p>
+            <h1 className="mt-1 font-display text-2xl font-semibold text-[#FFFFFF] md:text-3xl">
+              Mis datos
+            </h1>
+          </div>
+          <span className="text-[12px] text-[#A8A095]">* Campos obligatorios</span>
+        </div>
+        <div className="mt-5">
+          <ProfileForm
+            email={user?.email ?? ""}
+            fullName={profile.full_name}
+            phone={profile.phone}
+            rut={rut}
+            gender={extra?.gender ?? ""}
+            birthDate={extra?.birth_date ?? ""}
+          />
+        </div>
       </div>
 
-      <div className="mt-10 border-t border-charcoal-border pt-6">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-burgundy-hover">Zona de riesgo</h2>
+      <div className="border-t border-[#2E2820] pt-6">
+        <h2 className="text-[12px] font-semibold uppercase tracking-wider text-red-400">
+          Zona de riesgo
+        </h2>
+        <p className="mt-1 text-[13px] text-[#A8A095]">
+          Puedes solicitar la baja de tu cuenta; conservamos solo los comprobantes exigidos por ley.
+        </p>
         <div className="mt-3">
           <DeleteAccountForm />
         </div>

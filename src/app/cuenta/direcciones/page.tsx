@@ -15,9 +15,11 @@ export default async function DireccionesPage() {
 
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-dark">Envíos</p>
-      <h1 className="mt-1 font-display text-2xl font-medium text-foreground">Mis direcciones</h1>
-      <div className="mt-4">
+      <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Envíos y retiro</p>
+      <h1 className="mt-1 font-display text-2xl font-semibold text-[#FFFFFF] md:text-3xl">
+        Mis direcciones
+      </h1>
+      <div className="mt-5">
         <AddressManager addresses={addresses ?? []} />
       </div>
     </div>
