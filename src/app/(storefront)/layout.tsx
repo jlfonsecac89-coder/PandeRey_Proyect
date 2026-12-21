@@ -2,6 +2,7 @@ import { CartProvider } from "@/lib/cart/CartContext";
 import { CartDrawer } from "@/components/storefront/CartDrawer";
 import { ModernStorefrontHeader } from "@/components/storefront/ModernStorefrontHeader";
 import { StorefrontFooter } from "@/components/storefront/StorefrontFooter";
+import { PwaInstallBanner } from "@/components/storefront/PwaInstallBanner";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,6 +33,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
         />
       </div>
       <CartDrawer />
+      <PwaInstallBanner />
     </CartProvider>
   );
 }

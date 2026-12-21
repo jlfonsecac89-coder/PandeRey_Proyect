@@ -25,9 +25,16 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Pan de Rey | Panadería Artesanal Premium",
   description: "Panadería, pastelería y cafetería artesanal — pedidos online con retiro en tienda o despacho a domicilio.",
-  // Next.js prioriza /app/icon.* si existe; en cuanto se agregue
-  // public/logo.png esto lo toma como favicon sin más cambios de código.
-  icons: { icon: "/logo.png" },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Pan de Rey",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: "/logo.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
