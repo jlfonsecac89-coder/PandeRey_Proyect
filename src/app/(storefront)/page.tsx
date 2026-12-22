@@ -70,7 +70,7 @@ export default async function Home({
     );
   }
   const supabase = await createClient();
-  const publicBaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const publicBaseUrl = "/api/media/product-images";
 
   const [
     { data: bestSellerIds },

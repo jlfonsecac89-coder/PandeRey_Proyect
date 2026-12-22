@@ -56,7 +56,7 @@ type StoreOption = {
 const inputClass =
   "w-full rounded-xl border border-[#2E2820] bg-[#0B0B0B] px-3 py-2 text-[13px] text-[#FFFFFF] placeholder:text-[#A8A095] outline-none transition focus:border-[#D4AF37]";
 
-const publicProductBaseUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images`;
+const publicProductBaseUrl = "/api/media/product-images";
 
 function groupSlotsByPeriod(slots: ScheduleSlot[]): { label: string; slots: ScheduleSlot[] }[] {
   const groups = [

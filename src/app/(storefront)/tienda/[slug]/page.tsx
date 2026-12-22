@@ -37,13 +37,13 @@ export default async function ProductoDetallePage({
 
   const optionGroups = (groups ?? []).map((g) => ({
     ...g,
-    values: (g.values ?? []).filter((v) => v.is_active),
+    values: (g.values ?? []).filter((v: { is_active: boolean }) => v.is_active),
   }));
 
   const campaign = (await getProductCampaigns([product.id])).get(product.id);
   const ordersClosed = campaign?.phase === "closed";
 
-  const publicBaseUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images`;
+  const publicBaseUrl = "/api/media/product-images";
   const images = [...product.images].sort((a, b) => a.sort_order - b.sort_order);
 
   const { data: store } = await supabase

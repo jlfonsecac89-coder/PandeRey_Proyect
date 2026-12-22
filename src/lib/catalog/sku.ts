@@ -1,5 +1,7 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { createAwsDbClient } from "@/lib/db/pg-client";
+
+type DbClient = ReturnType<typeof createAwsDbClient>;
 
 // El SKU SIEMPRE se genera server-side (sección 13 del blueprint) — nunca lo
 // escribe el staff. Formato: {DEPT_CODE}-{CAT_CODE}-{correlativo de 5 dígitos}.
@@ -8,7 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // alcanza con buscar el máximo existente + reintentar una vez si hay
 // colisión por una carrera entre dos altas simultáneas.
 export async function generateSku(
-  supabase: SupabaseClient,
+  supabase: DbClient,
   categoryId: string,
 ): Promise<string> {
   const { data: category, error } = await supabase
@@ -45,7 +47,7 @@ export async function generateSku(
 }
 
 export async function generateUniqueSku(
-  supabase: SupabaseClient,
+  supabase: DbClient,
   categoryId: string,
 ): Promise<string> {
   let lastError: unknown;

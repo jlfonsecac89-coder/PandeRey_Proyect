@@ -1,8 +1,28 @@
-import { createBrowserClient } from "@supabase/ssr";
-
 export function createClient() {
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  );
+  return {
+    auth: {
+      async getSession() {
+        try {
+          const res = await fetch("/api/auth/session", { cache: "no-store" });
+          if (!res.ok) return { data: { session: null }, error: null };
+          const json = (await res.json()) as { session: unknown };
+          return { data: { session: json.session ?? null }, error: null };
+        } catch {
+          return { data: { session: null }, error: null };
+        }
+      },
+      onAuthStateChange(
+        cb: (event: string, session: unknown) => void
+      ): { data: { subscription: { unsubscribe: () => void } } } {
+        void cb;
+        return {
+          data: {
+            subscription: {
+              unsubscribe: () => {},
+            },
+          },
+        };
+      },
+    },
+  };
 }

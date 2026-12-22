@@ -7,7 +7,7 @@ import { cartItemUnitPrice } from "@/lib/cart/types";
 import { formatCLP } from "@/lib/format";
 import { ShoppingBag, X } from "lucide-react";
 
-const publicProductBaseUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images`;
+const publicProductBaseUrl = "/api/media/product-images";
 
 export function CartDrawer() {
   const { items, hydrated, setQuantity, removeItem, clear, subtotal, itemCount, isOpen, closeCart } = useCart();

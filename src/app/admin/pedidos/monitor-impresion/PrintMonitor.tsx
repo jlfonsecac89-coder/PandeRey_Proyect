@@ -2,50 +2,36 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { formatOrderNumber } from "@/lib/format";
 
-// Cuánto antes de la hora comprometida (sla_deadline) se manda a imprimir
-// la comanda — pedido explícito del negocio: "que se imprima sola cuando
-// falten 30 minutos para el vencimiento del SLA".
-const AUTO_PRINT_LEAD_MINUTES = 30;
-const POLL_INTERVAL_MS = 20_000;
+const POLL_INTERVAL_MS = 20000;
 
-// Los navegadores no dejan disparar `print()` silenciosamente ni abrir una
-// pestaña nueva sin gesto del usuario (se trata como popup y se bloquea) —
-// por eso este componente navega la MISMA pestaña a la comanda cuando
-// corresponde (eso sí está permitido desde un timer). El diálogo nativo de
-// impresión del navegador va a seguir apareciendo salvo que el navegador de
-// la tablet/PC de cocina esté configurado en modo kiosco de impresión
-// (ej. Chrome con --kiosk-printing apuntando a la impresora de comandas).
 export function PrintMonitor() {
   const router = useRouter();
-  const [status, setStatus] = useState("Buscando pedidos próximos a vencer...");
+  const [status, setStatus] = useState("Esperando pedidos próximos a su hora de entrega...");
 
   useEffect(() => {
-    const supabase = createClient();
     let cancelled = false;
 
     async function checkDue() {
-      const leadWindow = new Date(Date.now() + AUTO_PRINT_LEAD_MINUTES * 60000).toISOString();
-      const { data: due } = await supabase
-        .from("orders")
-        .select("id, order_number, sla_deadline")
-        .in("status", ["paid", "preparing"])
-        .is("ticket_printed_at", null)
-        .not("sla_deadline", "is", null)
-        .lte("sla_deadline", leadWindow)
-        .order("sla_deadline", { ascending: true })
-        .limit(1);
+      try {
+        const res = await fetch("/api/admin/print-monitor", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as {
+          due?: { id: string; order_number: number | null; sla_deadline: string }[];
+        };
+        const due = json.due ?? [];
+        if (cancelled) return;
 
-      if (cancelled) return;
-
-      if (due && due.length > 0) {
-        setStatus(`Enviando a imprimir pedido ${formatOrderNumber(due[0].order_number, due[0].id)}...`);
-        router.push(`/admin/pedidos/${due[0].id}/ticket?auto=1`);
-        return;
+        if (due.length > 0) {
+          setStatus(`Enviando a imprimir pedido ${formatOrderNumber(due[0].order_number, due[0].id)}...`);
+          router.push(`/admin/pedidos/${due[0].id}/ticket?auto=1`);
+          return;
+        }
+        setStatus(`Sin pedidos pendientes de imprimir. Última revisión: ${new Date().toLocaleTimeString("es-CL")}`);
+      } catch {
+        // Ignore transient network errors during polling
       }
-      setStatus(`Sin pedidos pendientes de imprimir. Última revisión: ${new Date().toLocaleTimeString("es-CL")}`);
     }
 
     checkDue();
@@ -56,5 +42,13 @@ export function PrintMonitor() {
     };
   }, [router]);
 
-  return <p className="text-xs text-foreground-muted/70">{status}</p>;
+  return (
+    <div className="rounded-xl border border-white/10 bg-surface p-8 text-center">
+      <div className="mx-auto mb-4 h-3 w-3 animate-pulse rounded-full bg-gold" />
+      <p className="text-sm text-foreground/80">{status}</p>
+      <p className="mt-2 text-xs text-foreground/40">
+        Mantén esta pestaña abierta en la caja — al imprimirse un pedido, volverá automáticamente aquí en espera del siguiente.
+      </p>
+    </div>
+  );
 }

@@ -11,7 +11,7 @@ export default async function BannersPage() {
     .select("id, title, subtitle, link_url, image_storage_path, is_active")
     .order("sort_order");
 
-  const publicBaseUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/banners`;
+  const publicBaseUrl = "/api/media/banners";
 
   return (
     <div className="max-w-3xl">

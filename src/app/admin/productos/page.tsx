@@ -181,7 +181,7 @@ export default async function ProductosPage({
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  const publicBaseUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images`;
+  const publicBaseUrl = "/api/media/product-images";
   const clearanceAlertDays = Number(process.env.CLEARANCE_ALERT_DAYS_BEFORE_EXPIRY ?? 3);
 
   return (

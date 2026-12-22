@@ -160,7 +160,7 @@ export default async function TiendaPage({ searchParams }: { searchParams: Promi
     }))
     .filter((d) => d.count > 0);
 
-  const publicBaseUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images`;
+  const publicBaseUrl = "/api/media/product-images";
 
   const panaderiaDept = shopDepartments.find((d) => d.slug.includes("panad") || d.name.toLowerCase().includes("panad"));
   const pasteleriaDept = shopDepartments.find((d) => d.slug.includes("pastel") || d.name.toLowerCase().includes("pastel"));
