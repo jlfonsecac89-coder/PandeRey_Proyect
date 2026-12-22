@@ -6,9 +6,7 @@ import { EditorialChapter } from "@/components/preview/variants/editorial/Editor
 import { E, ROMAN } from "@/components/preview/variants/paths";
 import { categories, categoryBySlug } from "@/lib/preview/demo-data";
 
-export function generateStaticParams() {
-  return categories.map((c) => ({ categoria: c.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function EditorialCategory({ params }: { params: Promise<{ categoria: string }> }) {
   const { categoria } = await params;

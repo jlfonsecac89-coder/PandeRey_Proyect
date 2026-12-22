@@ -1,11 +1,9 @@
 import { notFound } from "next/navigation";
 import { CampaignPicker } from "@/components/preview/CampaignPicker";
 import { ModernShopCatalog } from "@/components/preview/variants/modern/ModernShopCatalog";
-import { categories, categoryBySlug } from "@/lib/preview/demo-data";
+import { categoryBySlug } from "@/lib/preview/demo-data";
 
-export function generateStaticParams() {
-  return categories.map((c) => ({ categoria: c.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function ModernCategory({ params }: { params: Promise<{ categoria: string }> }) {
   const { categoria } = await params;

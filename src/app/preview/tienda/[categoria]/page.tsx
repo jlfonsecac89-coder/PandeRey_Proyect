@@ -6,9 +6,7 @@ import { PreviewSeal } from "@/components/preview/PreviewSeal";
 import { Shot } from "@/components/preview/Shot";
 import { CAMPAIGN_CLOSES, categories, categoryBySlug, formatPrice, productBySlug, products } from "@/lib/preview/demo-data";
 
-export function generateStaticParams() {
-  return categories.map((c) => ({ categoria: c.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function PreviewCategory({ params }: { params: Promise<{ categoria: string }> }) {
   const { categoria } = await params;

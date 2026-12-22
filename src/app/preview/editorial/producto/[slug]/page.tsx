@@ -7,9 +7,7 @@ import { SharedProductCard } from "@/components/preview/variants/VariantKit";
 import { E, ROMAN } from "@/components/preview/variants/paths";
 import { categories, categoryBySlug, formatPrice, products } from "@/lib/preview/demo-data";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function EditorialProduct({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

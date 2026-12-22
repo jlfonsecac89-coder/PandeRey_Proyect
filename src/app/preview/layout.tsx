@@ -16,6 +16,8 @@ import "./preview.css";
 const instrumentSerif = Instrument_Serif({ variable: "--font-instrument-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Pan de Rey · Mockup",
   robots: { index: false, follow: false },

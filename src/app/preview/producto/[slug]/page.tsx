@@ -6,9 +6,7 @@ import { ProductCard } from "@/components/preview/ProductCard";
 import { Shot } from "@/components/preview/Shot";
 import { categoryBySlug, formatPrice, products } from "@/lib/preview/demo-data";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function PreviewProduct({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

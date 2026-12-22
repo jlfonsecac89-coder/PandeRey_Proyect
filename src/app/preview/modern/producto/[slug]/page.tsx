@@ -7,9 +7,7 @@ import { SharedProductCard } from "@/components/preview/variants/VariantKit";
 import { M } from "@/components/preview/variants/paths";
 import { categoryBySlug, formatPrice, products } from "@/lib/preview/demo-data";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function ModernProduct({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

@@ -2,11 +2,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CampaignPicker } from "@/components/preview/CampaignPicker";
 import { CuratedShop } from "@/components/preview/variants/curated/CuratedParts";
-import { categories, categoryBySlug } from "@/lib/preview/demo-data";
+import { categoryBySlug } from "@/lib/preview/demo-data";
 
-export function generateStaticParams() {
-  return categories.map((c) => ({ categoria: c.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function CuratedCategory({ params }: { params: Promise<{ categoria: string }> }) {
   const { categoria } = await params;
