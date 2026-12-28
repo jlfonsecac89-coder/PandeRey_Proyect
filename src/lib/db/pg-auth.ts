@@ -309,7 +309,7 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
       const signedState = signToken({
         nonce: stateNonce,
         redirectUri: redirectUri.split("?")[0],
-        exp: Math.floor(Date.now() / 1000) + 600,
+        exp: Date.now() + 600 * 1000,
       });
 
       try {
@@ -531,7 +531,7 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
         sub: rows[0].id,
         email: rows[0].email,
         purpose: "recovery",
-        exp: Math.floor(Date.now() / 1000) + 3600,
+        exp: Date.now() + 3600 * 1000,
       });
 
       const baseOrigin =

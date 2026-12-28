@@ -49,7 +49,10 @@ export function verifyToken<T extends { exp?: number }>(token: string | undefine
 
   try {
     const parsed = JSON.parse(base64UrlDecode(body)) as T;
-    if (parsed.exp && Date.now() > parsed.exp) return null;
+    if (parsed.exp) {
+      const expMs = parsed.exp < 1e12 ? parsed.exp * 1000 : parsed.exp;
+      if (Date.now() > expMs) return null;
+    }
     return parsed;
   } catch {
     return null;
