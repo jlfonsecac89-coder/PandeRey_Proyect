@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getDbPool } from "@/lib/db/pool";
 import { requireRole } from "@/lib/auth/rbac";
 import type { Profile } from "@/lib/auth/session";
 import type { CustomRoleDef, ReyosRole } from "@/lib/preview/reyos-rbac";
@@ -44,6 +45,10 @@ export async function loadReyosAdminState(): Promise<{
 }> {
   const profile = await requireRole(["admin", "gerente", "marketing", "operaciones"], "/admin-login");
   const admin = createAdminClient();
+  const { rows: authEmailRows } = await getDbPool()
+    .query<{ id: string; email: string }>(`SELECT id, email FROM auth.users`)
+    .catch(() => ({ rows: [] as { id: string; email: string }[] }));
+  const emailByUserId = new Map(authEmailRows.map((u) => [u.id, u.email]));
   const base = createInitialUnifiedState();
 
   const [
@@ -129,7 +134,7 @@ export async function loadReyosAdminState(): Promise<{
     staffRows.length > 0
       ? staffRows.map((u) => ({
           name: u.full_name || "Staff Pan de Rey",
-          email: `${u.id.slice(0, 8)}@panderey.cl`,
+          email: emailByUserId.get(u.id) ?? `${u.id.slice(0, 8)}@panderey.cl`,
           role: (u.custom_role_id && roleById.get(u.custom_role_id)) || mapProfileRoleToReyos(u.role as Profile["role"]),
           store: (u.store_id && storeById.get(u.store_id)) || "Todas",
           active: u.is_active,
@@ -142,7 +147,7 @@ export async function loadReyosAdminState(): Promise<{
       ? customerRows.slice(0, 40).map((c) => ({
           id: c.id,
           name: c.full_name || "Cliente Pan de Rey",
-          email: `${c.id.slice(0, 8)}@cliente.cl`,
+          email: emailByUserId.get(c.id) ?? `${c.id.slice(0, 8)}@cliente.cl`,
           phone: c.phone ?? "+56 9 0000 0000",
           orders: (dbOrders ?? []).filter((o) => o.user_id === c.id).length,
           totalSpent: (dbOrders ?? []).filter((o) => o.user_id === c.id).reduce((s, o) => s + Number(o.total ?? 0), 0),

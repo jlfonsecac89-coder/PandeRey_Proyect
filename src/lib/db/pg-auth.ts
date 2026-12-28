@@ -204,6 +204,26 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
         };
       }
 
+      const { rows: profRows } = await pool.query<{
+        is_active: boolean;
+        anonymized_at: string | null;
+      }>(
+        `SELECT is_active, anonymized_at FROM public.profiles WHERE id = $1 LIMIT 1`,
+        [rows[0].id]
+      );
+      if (
+        profRows.length > 0 &&
+        (profRows[0].is_active === false || profRows[0].anonymized_at !== null)
+      ) {
+        return {
+          data: { user: null, session: null },
+          error: {
+            message: "Invalid login credentials",
+            code: "account_disabled",
+          },
+        };
+      }
+
       const user = toAuthUser(rows[0]);
       const token = setSessionCookie(cookies, user);
       return {
@@ -241,7 +261,7 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
         };
       }
 
-      const hash = await bcrypt.hash(params.password, 10);
+      const hash = await bcrypt.hash(params.password, 12);
       const metadata = params.options?.data ?? {};
       const { rows } = await pool.query<DbAuthUserRow>(
         `INSERT INTO auth.users (email, encrypted_password, raw_user_meta_data, email_confirmed_at)
@@ -452,6 +472,34 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
         );
 
         const user = toAuthUser(rows[0]);
+        const { rows: profRows } = await pool.query<{
+          is_active: boolean;
+          anonymized_at: string | null;
+          full_name: string | null;
+        }>(
+          `SELECT is_active, anonymized_at, full_name FROM public.profiles WHERE id = $1 LIMIT 1`,
+          [user.id]
+        );
+        if (
+          profRows.length > 0 &&
+          (profRows[0].is_active === false || profRows[0].anonymized_at !== null)
+        ) {
+          return {
+            data: { user: null, session: null },
+            error: { message: "Account disabled", code: "account_disabled" },
+          };
+        }
+        if (
+          googleUser.name &&
+          profRows.length > 0 &&
+          !profRows[0].full_name?.trim()
+        ) {
+          await pool.query(
+            `UPDATE public.profiles SET full_name = $2 WHERE id = $1`,
+            [user.id, googleUser.name.trim()]
+          );
+        }
+
         const sessionToken = setSessionCookie(cookies, user);
         try {
           cookies?.delete?.(OAUTH_STATE_COOKIE_NAME);
@@ -575,7 +623,7 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
       const params: unknown[] = [];
 
       if (attributes.password) {
-        const hash = await bcrypt.hash(attributes.password, 10);
+        const hash = await bcrypt.hash(attributes.password, 12);
         params.push(hash);
         updates.push(`encrypted_password = $${params.length}`);
       }
@@ -612,7 +660,7 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
         try {
           const email = params.email.trim().toLowerCase();
           const hash = params.password
-            ? await bcrypt.hash(params.password, 10)
+            ? await bcrypt.hash(params.password, 12)
             : null;
           const { rows } = await pool.query<DbAuthUserRow>(
             `INSERT INTO auth.users (email, encrypted_password, raw_user_meta_data, email_confirmed_at)
@@ -655,7 +703,7 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
             updates.push(`email = $${params.length}`);
           }
           if (attributes.password) {
-            const hash = await bcrypt.hash(attributes.password, 10);
+            const hash = await bcrypt.hash(attributes.password, 12);
             params.push(hash);
             updates.push(`encrypted_password = $${params.length}`);
           }

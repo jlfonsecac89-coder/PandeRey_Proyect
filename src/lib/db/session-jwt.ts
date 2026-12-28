@@ -10,12 +10,18 @@ export type SessionPayload = {
 };
 
 function getSecret(): string {
-  return (
+  const secret =
     process.env.AUTH_SECRET ||
     process.env.FIELD_ENCRYPTION_KEY ||
-    process.env.CRON_SECRET ||
-    "pdr-local-dev-secret-change-me"
-  );
+    process.env.CRON_SECRET;
+  if (secret) return secret;
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PHASE !== "phase-production-build"
+  ) {
+    throw new Error("AUTH_SECRET environment variable is required in production.");
+  }
+  return "pdr-local-dev-secret-change-me";
 }
 
 function base64UrlEncode(input: string | Buffer): string {
