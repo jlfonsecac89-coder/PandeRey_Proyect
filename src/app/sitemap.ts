@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { getSiteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://panderey.cl").replace(/\/$/, "");
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const SITE_URL = (await getSiteUrl()).replace(/\/$/, "");
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [
     {
