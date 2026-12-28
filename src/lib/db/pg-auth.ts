@@ -291,7 +291,7 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
         };
       }
 
-      const clientId = process.env.GOOGLE_CLIENT_ID;
+      const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
       if (!clientId) {
         return {
           data: { provider: "google", url: null },
@@ -343,14 +343,17 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
       state?: string | null
     ): Promise<{
       data: { user: AuthUser | null; session: AuthSession | null };
-      error: { message: string } | null;
+      error: { message: string; code?: string } | null;
     }> {
-      const clientId = process.env.GOOGLE_CLIENT_ID;
-      const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+      const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+      const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
       if (!clientId || !clientSecret) {
         return {
           data: { user: null, session: null },
-          error: { message: "Google OAuth credentials are not configured." },
+          error: {
+            message: "Google OAuth credentials are not configured.",
+            code: "missing_credentials",
+          },
         };
       }
 
@@ -365,7 +368,7 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
         if (!parsedState || (cookieNonce && parsedState.nonce !== cookieNonce)) {
           return {
             data: { user: null, session: null },
-            error: { message: "Invalid OAuth state" },
+            error: { message: "Invalid OAuth state", code: "invalid_state" },
           };
         }
         if (parsedState.redirectUri) {
@@ -390,7 +393,10 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
           const text = await tokenRes.text();
           return {
             data: { user: null, session: null },
-            error: { message: `OAuth token exchange failed: ${text}` },
+            error: {
+              message: `OAuth token exchange failed: ${text}`,
+              code: "token_exchange",
+            },
           };
         }
 
@@ -405,7 +411,10 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
         if (!profileRes.ok) {
           return {
             data: { user: null, session: null },
-            error: { message: "Failed to fetch Google user profile" },
+            error: {
+              message: "Failed to fetch Google user profile",
+              code: "userinfo",
+            },
           };
         }
 
@@ -417,7 +426,10 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
         if (!googleUser.email) {
           return {
             data: { user: null, session: null },
-            error: { message: "Google account did not provide an email" },
+            error: {
+              message: "Google account did not provide an email",
+              code: "no_email",
+            },
           };
         }
 
@@ -457,7 +469,7 @@ export function createAwsAuthClient(cookies?: CookieStoreAdapter) {
       } catch (err) {
         return {
           data: { user: null, session: null },
-          error: { message: (err as Error).message },
+          error: { message: (err as Error).message, code: "db_error" },
         };
       }
     },
