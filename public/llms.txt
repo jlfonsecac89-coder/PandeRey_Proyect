@@ -1,0 +1,23 @@
+# Pan de Rey — Panadería y Pastelería Artesanal Premium (Chile)
+
+> Sitio oficial: https://panderey.cl (también https://www.panderey.cl)
+> Ubicación principal: Santiago, Chile.
+> Propuesta: Obrador artesanal que une la tradición panadera chilena (marraqueta crujiente, hallulla, pan amasado, empanadas) con la tradición venezolana (pan de jamón artesanal, cachitos, golfeados, tequeños) y pastelería de autor.
+
+## Páginas principales
+- [Inicio y especialidades](https://panderey.cl/): Presentación del obrador, tres emblemas de la casa, campaña de temporada y reseñas de clientes.
+- [Tienda online](https://panderey.cl/tienda): Catálogo completo con disponibilidad en tiempo real, filtros por departamento/categoría y reserva de campañas.
+- [Seguimiento de pedidos](https://panderey.cl/seguimiento): Consulta en línea del estado de preparación, retiro en sucursal o despacho.
+- [Términos y condiciones](https://panderey.cl/terminos): Políticas de despacho, retiros, reservas de campaña y devoluciones.
+
+## Especialidades destacadas
+- **Marraqueta Artesanal**: Fermentación lenta y corteza crujiente horneada cada mañana.
+- **Pan de Jamón**: Masa suave rellena de jamón ahumado, aceitunas verdes y pasas, disponible por encargo y en campañas de temporada con reserva de día y bloque horario.
+- **Hallulla y Pan Amasado**: Recetas tradicionales chilenas de obrador.
+- **Pastelería y Bollería**: Kuchen, berlín, hojarasca, cachitos y golfeados.
+
+## Cómo comprar en Pan de Rey
+1. Ingresar a https://panderey.cl/tienda y agregar productos al carrito (con selección de variantes como relleno, cobertura o formato cuando aplica).
+2. Elegir **Retiro en sucursal** (con selección de fecha y bloque horario) o **Despacho a domicilio** en las comunas habilitadas.
+3. Pagar de forma segura con **Mercado Pago** (web) o seleccionar pago en local según disponibilidad de campaña.
+4. Acumular puntos de fidelidad **Pan de Rey** en cada compra registrada y canjearlos por productos o beneficios.

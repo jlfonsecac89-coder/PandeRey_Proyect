@@ -8,6 +8,7 @@ import { ProductGridCard, type ProductGridCardData } from "@/components/storefro
 import { ModernReviewsCarousel, type LandingReviewItem } from "@/components/storefront/ModernReviewsCarousel";
 import { ModernScrollytelling } from "@/components/storefront/ModernScrollytelling";
 import { Reveal } from "@/components/storefront/Reveal";
+import { JsonLd } from "@/components/seo/JsonLd";
 
 type ProductImage = { storage_path: string; sort_order: number };
 type ProductRow = {
@@ -192,8 +193,68 @@ export default async function Home({
     }
   }
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://panderey.cl").replace(/\/$/, "");
+  const bakerySchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": ["Bakery", "LocalBusiness"],
+        "@id": `${siteUrl}/#bakery`,
+        name: "Pan de Rey",
+        url: siteUrl,
+        image: `${siteUrl}/preview/hero.jpg`,
+        logo: `${siteUrl}/logo.png`,
+        description:
+          "Panadería y pastelería artesanal chilena y venezolana en Santiago. Marraqueta crujiente, pan de jamón por encargo, hallullas, cachitos y golfeados.",
+        servesCuisine: ["Chilena", "Venezolana", "Panadería Artesanal", "Pastelería"],
+        priceRange: "$$",
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: store?.address || "Santiago",
+          addressLocality: "Santiago",
+          addressCountry: "CL",
+        },
+        telephone: store?.phone || undefined,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: siteUrl,
+        name: "Pan de Rey",
+        inLanguage: "es-CL",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${siteUrl}/tienda?buscar={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "¿Cómo comprar Pan de Jamón o pan artesanal en Pan de Rey?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Puedes comprar online en panderey.cl/tienda eligiendo retiro en sucursal (con día y bloque horario) o despacho a domicilio, pagando con Mercado Pago o en local según campaña.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "¿Qué especialidades ofrece Pan de Rey?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Combinamos panadería chilena (marraqueta crujiente, hallulla, pan amasado, empanadas) y venezolana (pan de jamón artesanal, cachitos, golfeados, tequeños) junto a pastelería de autor.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <>
+      <JsonLd data={bakerySchema} />
       <ModernHeroCarousel />
 
       {/* Departamentos / Categorías desde Supabase */}

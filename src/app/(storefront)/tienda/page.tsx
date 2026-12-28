@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getClearanceDiscounts, getClearanceProductIds, applyClearanceDiscount } from "@/lib/catalog/clearance";
 import { getProductCampaigns } from "@/lib/campaigns/campaigns";
 import { ModernShopView, type ShopCarouselSlide, type ShopDepartment, type ShopProductItem } from "@/components/storefront/ModernShopView";
+
+export const metadata: Metadata = {
+  title: "Tienda Online | Panes, Pastelería y Campañas",
+  description:
+    "Explora nuestra carta artesanal: marraqueta crujiente, pan de jamón, hallullas, pastelería y campañas de temporada con retiro en tienda o despacho.",
+  alternates: { canonical: "/tienda" },
+};
 
 type ProductImage = { storage_path: string; sort_order: number };
 type ProductRow = {

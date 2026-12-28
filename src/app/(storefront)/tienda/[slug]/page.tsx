@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +10,46 @@ import { AddToCartForm } from "@/components/storefront/AddToCartForm";
 import { RedeemPointsButton } from "@/components/storefront/RedeemPointsButton";
 import { ProductReviews } from "@/components/storefront/ProductReviews";
 import { ModernProductGallery } from "@/components/storefront/ModernProductGallery";
+import { JsonLd } from "@/components/seo/JsonLd";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = await createClient();
+  const { data: product } = await supabase
+    .from("products")
+    .select("name, description, slug, images:product_images(storage_path, sort_order)")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (!product) {
+    return { title: "Producto no encontrado" };
+  }
+
+  const sortedImgs = [...(product.images ?? [])].sort(
+    (a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order
+  );
+  const ogImg = sortedImgs[0]?.storage_path
+    ? `/api/media/product-images/${sortedImgs[0].storage_path}`
+    : "/preview/hero.jpg";
+
+  return {
+    title: product.name,
+    description:
+      product.description ||
+      `${product.name} artesanal en Pan de Rey. Disponible para retiro en sucursal o despacho a domicilio.`,
+    alternates: { canonical: `/tienda/${product.slug}` },
+    openGraph: {
+      title: `${product.name} | Pan de Rey`,
+      description: product.description || `${product.name} — Panadería artesanal Pan de Rey.`,
+      images: [ogImg],
+    },
+  };
+}
 
 export default async function ProductoDetallePage({
   params,
@@ -196,6 +237,37 @@ export default async function ProductoDetallePage({
         <h2 className="font-display text-xl font-semibold text-[#FFFFFF]">Reseñas</h2>
         <ProductReviews reviews={reviews ?? []} />
       </section>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.name,
+          description: product.description || `${product.name} artesanal de Pan de Rey.`,
+          image: images.map((im: { storage_path: string }) => `/api/media/product-images/${im.storage_path}`),
+          brand: { "@type": "Brand", name: "Pan de Rey" },
+          offers: {
+            "@type": "Offer",
+            priceCurrency: "CLP",
+            price: product.price,
+            availability: product.is_available
+              ? "https://schema.org/InStock"
+              : "https://schema.org/OutOfStock",
+            url: `https://panderey.cl/tienda/${product.slug}`,
+          },
+          ...(reviews && reviews.length > 0
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: (
+                    reviews.reduce((acc: number, r: { rating: number }) => acc + Number(r.rating), 0) /
+                    reviews.length
+                  ).toFixed(1),
+                  reviewCount: reviews.length,
+                },
+              }
+            : {}),
+        }}
+      />
     </div>
   );
 }
