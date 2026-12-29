@@ -167,7 +167,11 @@ export async function loadReyosAdminState(): Promise<{
           const imgs = (dbProductImages ?? [])
             .filter((img) => img.product_id === p.id)
             .slice(0, 5)
-            .map((img) => img.storage_path);
+            .map((img) =>
+              img.storage_path.startsWith("http") || img.storage_path.startsWith("/")
+                ? img.storage_path
+                : `/api/media/product-images/${img.storage_path}`
+            );
           return {
             id: p.id,
             name: p.name,

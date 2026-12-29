@@ -427,7 +427,14 @@ export function ReyosCatalogoModule({
                       <p className="text-[11px] text-[#A8A29E]">SKU {pr.sku} · <span className="text-[#F5F1E6]">{activeSkus}/{totalSkus} SKUs activos</span></p>
                       <p className="text-xs font-semibold text-[#F5F1E6]">{formatPrice(pr.price)}</p>
                     </div>
-                    <AdminStatusBadge tone={badgeTone} label={badgeLabel} />
+                    <div className="flex flex-col items-end gap-1">
+                      <AdminStatusBadge tone={badgeTone} label={badgeLabel} />
+                      {!pr.isActive && (
+                        <span className="rounded-full border border-[#A8A29E]/40 bg-[#1B1813] px-2 py-0.5 text-[10px] text-[#A8A29E]">
+                          Oculto en tienda
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2 border-t border-[#2E2820] pt-2.5 text-[11.5px]">
                     <button type="button" disabled={!canEdit} onClick={() => openEditDrawer(pr)} className={`rounded-full border border-[#D4AF37]/50 px-3 py-1 text-[#D4AF37] disabled:opacity-40 ${FOCUS}`}>
