@@ -508,3 +508,40 @@ export async function bulkUploadImagesBySkuAction(
   revalidatePath("/tienda");
   return { ok: true, uploaded, skipped };
 }
+
+export async function setProductsActiveAction(input: {
+  productIds: string[];
+  isActive: boolean;
+}) {
+  const profile = await requireRole(["admin", "gerente", "operaciones"]);
+  const admin = createAdminClient();
+  const ids = input.productIds.filter(Boolean);
+  if (ids.length === 0) return { ok: false, error: "Selecciona al menos un producto." };
+
+  const { error } = await admin
+    .from("products")
+    .update({ is_active: input.isActive, updated_at: new Date().toISOString() })
+    .in("id", ids);
+
+  if (error) return { ok: false, error: error.message };
+
+  await writeAuditLog({
+    actorId: profile.id,
+    actorRole: profile.role,
+    module: "Productos",
+    actionType: "Edición",
+    action: input.isActive
+      ? `Publicó ${ids.length} producto(s) en tienda`
+      : `Ocultó ${ids.length} producto(s) de tienda`,
+    entityType: "products",
+    reason: `is_active=${input.isActive}`,
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/reyos");
+  revalidatePath("/admin/productos");
+  revalidatePath("/tienda");
+  revalidatePath("/");
+  revalidatePath("/sitemap.xml");
+  return { ok: true, updated: ids.length };
+}

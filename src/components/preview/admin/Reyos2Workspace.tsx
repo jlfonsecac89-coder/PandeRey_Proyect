@@ -17,6 +17,7 @@ import { ReyosVigiaView } from "@/components/preview/admin/ReyosVigiaView";
 import { canPerformAction, type CustomRoleDef, type ReyosRole } from "@/lib/preview/reyos-rbac";
 import {
   bulkUploadImagesBySkuAction,
+  setProductsActiveAction,
   saveCustomRoleAction,
   saveSystemSettingsAction,
   toggleSystemModuleAction,
@@ -515,6 +516,7 @@ export function Reyos2Workspace({
               canEdit={canPerformAction(rolePreview, "catalogo", "update")}
               logAudit={logStructuredAudit}
               onBulkUploadImages={isSupabaseMode ? (fd) => bulkUploadImagesBySkuAction(fd) : undefined}
+              onSetProductsActive={isSupabaseMode ? (ids, isActive) => setProductsActiveAction({ productIds: ids, isActive }) : undefined}
             />
           )}
 

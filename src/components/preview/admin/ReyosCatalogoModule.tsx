@@ -45,6 +45,7 @@ export function ReyosCatalogoModule({
   canEdit,
   logAudit,
   onBulkUploadImages,
+  onSetProductsActive,
 }: {
   products: ExtendedCatalogProduct[];
   setProducts: (updater: (prev: ExtendedCatalogProduct[]) => ExtendedCatalogProduct[]) => void;
@@ -58,10 +59,16 @@ export function ReyosCatalogoModule({
   canEdit: boolean;
   logAudit: (module: string, action: string, prev: string, next: string, reason?: string) => void;
   onBulkUploadImages?: (formData: FormData) => Promise<{ ok: boolean; uploaded?: number; skipped?: string[]; error?: string }>;
+  onSetProductsActive?: (productIds: string[], isActive: boolean) => Promise<{ ok: boolean; updated?: number; error?: string }>;
 }) {
   const [tab, setTab] = useState<CatalogTab>("productos");
   const [search, setSearch] = useState("");
   const [deptFilter, setDeptFilter] = useState("Todos");
+  const [visibilityFilter, setVisibilityFilter] = useState<"Todos" | "Publicados" | "Ocultos">("Todos");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [visibilityBusy, setVisibilityBusy] = useState(false);
+  const [visibilityMsg, setVisibilityMsg] = useState<string | null>(null);
   const [drawerProd, setDrawerProd] = useState<ProductDraft | null>(null);
   const [availModalProdId, setAvailModalProdId] = useState<string | null>(null);
   const [bulkPhotos, setBulkPhotos] = useState<BulkPhotoMatch[]>([]);
@@ -199,13 +206,60 @@ export function ReyosCatalogoModule({
   const filtered = useMemo(() => {
     return products.filter((p) => {
       if (deptFilter !== "Todos" && p.department !== deptFilter) return false;
+      if (visibilityFilter === "Publicados" && !p.isActive) return false;
+      if (visibilityFilter === "Ocultos" && p.isActive) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         return p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
       }
       return true;
     });
-  }, [products, deptFilter, search]);
+  }, [products, deptFilter, visibilityFilter, search]);
+
+  const toggleSelectId = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const allVisibleSelected = filtered.length > 0 && filtered.every((p) => selectedIds.includes(p.id));
+  const toggleSelectAllVisible = () => {
+    if (allVisibleSelected) {
+      const vis = new Set(filtered.map((p) => p.id));
+      setSelectedIds((prev) => prev.filter((id) => !vis.has(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...filtered.map((p) => p.id)])));
+    }
+  };
+
+  const applyProductsActive = async (ids: string[], nextActive: boolean) => {
+    if (!canEdit || ids.length === 0 || visibilityBusy) return;
+    setVisibilityBusy(true);
+    setVisibilityMsg(null);
+    try {
+      if (onSetProductsActive) {
+        const res = await onSetProductsActive(ids, nextActive);
+        if (!res.ok) {
+          setVisibilityMsg(res.error ?? "No se pudo actualizar la visibilidad.");
+          return;
+        }
+      }
+      const idSet = new Set(ids);
+      setProducts((prev) => prev.map((p) => (idSet.has(p.id) ? { ...p, isActive: nextActive } : p)));
+      logAudit(
+        "Productos",
+        "Edición",
+        nextActive ? "Oculto en tienda" : "Publicado en tienda",
+        `${ids.length} producto(s) → ${nextActive ? "Publicado" : "Oculto"}`
+      );
+      setVisibilityMsg(
+        nextActive
+          ? `${ids.length} producto(s) publicados en la tienda.`
+          : `${ids.length} producto(s) ocultados de la tienda.`
+      );
+      setSelectedIds((prev) => prev.filter((id) => !idSet.has(id)));
+    } finally {
+      setVisibilityBusy(false);
+    }
+  };
 
   const computeDrawerMatrix = (draft: ProductDraft): SubSkuItem[] => {
     const getChoices = (groupName: string) =>
@@ -398,61 +452,212 @@ export function ReyosCatalogoModule({
 
       {tab === "productos" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            <input type="search" placeholder="Buscar producto, SKU o categoría..." value={search} onChange={(e) => setSearch(e.target.value)} className={`w-full sm:max-w-xs rounded-lg border border-[#2E2820] bg-[#161616] px-3 py-1.5 text-xs text-[#F5F1E6] ${FOCUS}`} />
-            <select aria-label="Filtrar departamento" value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className={`rounded-lg border border-[#2E2820] bg-[#161616] px-3 py-1.5 text-xs text-[#F5F1E6] ${FOCUS}`}>
-              <option value="Todos">Departamento: Todos</option>
-              {departments.map((d) => <option key={d} value={d}>{d}</option>)}
-            </select>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input type="search" placeholder="Buscar producto, SKU o categoría..." value={search} onChange={(e) => setSearch(e.target.value)} className={`w-full sm:w-64 rounded-lg border border-[#2E2820] bg-[#161616] px-3 py-1.5 text-xs text-[#F5F1E6] ${FOCUS}`} />
+              <select aria-label="Filtrar departamento" value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className={`rounded-lg border border-[#2E2820] bg-[#161616] px-3 py-1.5 text-xs text-[#F5F1E6] ${FOCUS}`}>
+                <option value="Todos">Departamento: Todos</option>
+                {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+              <select aria-label="Filtrar visibilidad en tienda" value={visibilityFilter} onChange={(e) => setVisibilityFilter(e.target.value as "Todos" | "Publicados" | "Ocultos")} className={`rounded-lg border border-[#2E2820] bg-[#161616] px-3 py-1.5 text-xs text-[#F5F1E6] ${FOCUS}`}>
+                <option value="Todos">Tienda: Todos</option>
+                <option value="Publicados">Publicados en tienda</option>
+                <option value="Ocultos">Ocultos en tienda</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#2E2820] bg-[#161616] px-2.5 py-1.5 text-[#F5F1E6]">
+                <input
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={toggleSelectAllVisible}
+                  className="h-3.5 w-3.5 accent-[#D4AF37]"
+                />
+                <span>Seleccionar ({filtered.length})</span>
+              </label>
+              <div className="inline-flex rounded-lg border border-[#2E2820] bg-[#161616] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("grid")}
+                  className={`rounded-md px-2.5 py-1 font-medium ${viewMode === "grid" ? "bg-[#D4AF37] text-[#0B0B0B]" : "text-[#F5F1E6]"}`}
+                >
+                  Cuadros
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  className={`rounded-md px-2.5 py-1 font-medium ${viewMode === "list" ? "bg-[#D4AF37] text-[#0B0B0B]" : "text-[#F5F1E6]"}`}
+                >
+                  Lista
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((pr) => {
-              const skus = pr.subSkus && pr.subSkus.length > 0 ? pr.subSkus : computeDrawerMatrix(pr);
-              const totalSkus = skus.length;
-              const activeSkus = pr.isAvailable ? skus.filter((s) => s.available).length : 0;
-              const badgeTone = activeSkus === 0 ? "error" : activeSkus < totalSkus ? "warning" : "success";
-              const badgeLabel =
-                activeSkus === 0
-                  ? `Agotado (0/${totalSkus})`
-                  : activeSkus < totalSkus
-                    ? `Parcial (${activeSkus}/${totalSkus})`
-                    : `Disponible (${activeSkus}/${totalSkus})`;
-              return (
-                <div key={pr.id} className={`${CARD} p-4 flex flex-col justify-between gap-3`}>
-                  <div className="flex gap-3">
-                    <Image src={pr.photos[0] ?? "/preview/pan-de-jamon.jpg"} alt={pr.name} width={64} height={64} className="h-16 w-16 rounded-lg object-cover border border-[#2E2820]" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10.5px] uppercase text-[#D4AF37]">{pr.department} · {pr.category}</p>
-                      <p className="truncate font-semibold text-[#FFFFFF]">{pr.name}</p>
-                      <p className="text-[11px] text-[#A8A29E]">SKU {pr.sku} · <span className="text-[#F5F1E6]">{activeSkus}/{totalSkus} SKUs activos</span></p>
-                      <p className="text-xs font-semibold text-[#F5F1E6]">{formatPrice(pr.price)}</p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <AdminStatusBadge tone={badgeTone} label={badgeLabel} />
-                      {!pr.isActive && (
-                        <span className="rounded-full border border-[#A8A29E]/40 bg-[#1B1813] px-2 py-0.5 text-[10px] text-[#A8A29E]">
-                          Oculto en tienda
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2 border-t border-[#2E2820] pt-2.5 text-[11.5px]">
-                    <button type="button" disabled={!canEdit} onClick={() => openEditDrawer(pr)} className={`rounded-full border border-[#D4AF37]/50 px-3 py-1 text-[#D4AF37] disabled:opacity-40 ${FOCUS}`}>
-                      Editar / Sub-SKUs
+
+          {(selectedIds.length > 0 || visibilityMsg) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/40 bg-[#1B1813] px-3.5 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedIds.length > 0 ? (
+                  <>
+                    <span className="font-semibold text-[#D4AF37]">{selectedIds.length} seleccionado(s)</span>
+                    <button
+                      type="button"
+                      disabled={!canEdit || visibilityBusy}
+                      onClick={() => applyProductsActive(selectedIds, true)}
+                      className="rounded-full bg-[#D4AF37] px-3 py-1 font-semibold text-[#0B0B0B] hover:bg-[#E6CCA8] disabled:opacity-40"
+                    >
+                      Publicar en tienda ({selectedIds.length})
                     </button>
                     <button
                       type="button"
-                      disabled={!canEdit}
-                      onClick={() => setAvailModalProdId(pr.id)}
-                      className={`rounded-full border border-[#2E2820] px-3 py-1 text-[#F5F1E6] hover:border-[#D4AF37] disabled:opacity-40 ${FOCUS}`}
+                      disabled={!canEdit || visibilityBusy}
+                      onClick={() => applyProductsActive(selectedIds, false)}
+                      className="rounded-full border border-[#A8A29E]/50 px-3 py-1 text-[#F5F1E6] hover:border-[#D4AF37] disabled:opacity-40"
                     >
-                      Disponible ({activeSkus}/{totalSkus})
+                      Ocultar de tienda ({selectedIds.length})
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIds([])}
+                      className="text-[#A8A29E] hover:text-[#FFFFFF]"
+                    >
+                      Limpiar
+                    </button>
+                  </>
+                ) : null}
+              </div>
+              {visibilityMsg && <span className="text-[#4ADE80]">{visibilityMsg}</span>}
+            </div>
+          )}
+
+          {viewMode === "list" ? (
+            <div className={`${CARD} overflow-x-auto`}>
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#2E2820] text-[10.5px] uppercase text-[#A8A29E]">
+                  <tr>
+                    <th className="p-3 w-8">
+                      <input type="checkbox" aria-label="Seleccionar todos" checked={allVisibleSelected} onChange={toggleSelectAllVisible} className="h-3.5 w-3.5 accent-[#D4AF37]" />
+                    </th>
+                    <th className="p-3">Producto</th>
+                    <th className="p-3">Depto / Categoría</th>
+                    <th className="p-3">Precio</th>
+                    <th className="p-3">Stock</th>
+                    <th className="p-3">En tienda</th>
+                    <th className="p-3 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#2E2820]">
+                  {filtered.map((pr) => {
+                    const skus = pr.subSkus && pr.subSkus.length > 0 ? pr.subSkus : computeDrawerMatrix(pr);
+                    const totalSkus = skus.length;
+                    const activeSkus = pr.isAvailable ? skus.filter((s) => s.available).length : 0;
+                    const badgeTone = activeSkus === 0 ? "error" : activeSkus < totalSkus ? "warning" : "success";
+                    const badgeLabel = activeSkus === 0 ? `Agotado (0/${totalSkus})` : `Disponible (${activeSkus}/${totalSkus})`;
+                    const checked = selectedIds.includes(pr.id);
+                    return (
+                      <tr key={pr.id} className={`hover:bg-[#1B1813] ${checked ? "bg-[#1B1813]/70" : ""}`}>
+                        <td className="p-3">
+                          <input type="checkbox" aria-label={`Seleccionar ${pr.name}`} checked={checked} onChange={() => toggleSelectId(pr.id)} className="h-3.5 w-3.5 accent-[#D4AF37]" />
+                        </td>
+                        <td className="p-3">
+                          <div className="flex items-center gap-2.5">
+                            <Image src={pr.photos[0] ?? "/preview/pan-de-jamon.jpg"} alt={pr.name} width={40} height={40} className="h-10 w-10 rounded-md object-cover border border-[#2E2820]" />
+                            <div>
+                              <p className="font-semibold text-[#FFFFFF]">{pr.name}</p>
+                              <p className="text-[10.5px] text-[#A8A29E]">{pr.sku}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-3 text-[#F5F1E6]">{pr.department} · <span className="text-[#D4AF37]">{pr.category}</span></td>
+                        <td className="p-3 font-semibold text-[#FFFFFF]">{formatPrice(pr.price)}</td>
+                        <td className="p-3"><AdminStatusBadge tone={badgeTone} label={badgeLabel} /></td>
+                        <td className="p-3">
+                          <button
+                            type="button"
+                            disabled={!canEdit || visibilityBusy}
+                            onClick={() => applyProductsActive([pr.id], !pr.isActive)}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium border ${pr.isActive ? "border-[#4ADE80]/50 bg-[#4ADE80]/15 text-[#4ADE80]" : "border-[#A8A29E]/40 bg-[#0B0B0B] text-[#A8A29E]"}`}
+                          >
+                            {pr.isActive ? "✓ En tienda" : "Oculto en tienda"}
+                          </button>
+                        </td>
+                        <td className="p-3 text-right">
+                          <div className="inline-flex gap-1.5">
+                            <button type="button" disabled={!canEdit} onClick={() => openEditDrawer(pr)} className="rounded-full border border-[#D4AF37]/50 px-2.5 py-1 text-[11px] text-[#D4AF37] disabled:opacity-40">
+                              Editar
+                            </button>
+                            <button type="button" disabled={!canEdit} onClick={() => setAvailModalProdId(pr.id)} className="rounded-full border border-[#2E2820] px-2.5 py-1 text-[11px] text-[#F5F1E6] hover:border-[#D4AF37] disabled:opacity-40">
+                              SKUs
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((pr) => {
+                const skus = pr.subSkus && pr.subSkus.length > 0 ? pr.subSkus : computeDrawerMatrix(pr);
+                const totalSkus = skus.length;
+                const activeSkus = pr.isAvailable ? skus.filter((s) => s.available).length : 0;
+                const badgeTone = activeSkus === 0 ? "error" : activeSkus < totalSkus ? "warning" : "success";
+                const badgeLabel =
+                  activeSkus === 0
+                    ? `Agotado (0/${totalSkus})`
+                    : activeSkus < totalSkus
+                      ? `Parcial (${activeSkus}/${totalSkus})`
+                      : `Disponible (${activeSkus}/${totalSkus})`;
+                const checked = selectedIds.includes(pr.id);
+                return (
+                  <div key={pr.id} className={`${CARD} p-4 flex flex-col justify-between gap-3 ${checked ? "border-[#D4AF37]" : ""}`}>
+                    <div className="flex gap-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Seleccionar ${pr.name}`}
+                        checked={checked}
+                        onChange={() => toggleSelectId(pr.id)}
+                        className="mt-1 h-4 w-4 shrink-0 accent-[#D4AF37]"
+                      />
+                      <Image src={pr.photos[0] ?? "/preview/pan-de-jamon.jpg"} alt={pr.name} width={64} height={64} className="h-16 w-16 rounded-lg object-cover border border-[#2E2820]" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10.5px] uppercase text-[#D4AF37]">{pr.department} · {pr.category}</p>
+                        <p className="truncate font-semibold text-[#FFFFFF]">{pr.name}</p>
+                        <p className="text-[11px] text-[#A8A29E]">SKU {pr.sku} · <span className="text-[#F5F1E6]">{activeSkus}/{totalSkus} SKUs activos</span></p>
+                        <p className="text-xs font-semibold text-[#F5F1E6]">{formatPrice(pr.price)}</p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1">
+                        <AdminStatusBadge tone={badgeTone} label={badgeLabel} />
+                        <button
+                          type="button"
+                          disabled={!canEdit || visibilityBusy}
+                          onClick={() => applyProductsActive([pr.id], !pr.isActive)}
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${pr.isActive ? "border-[#4ADE80]/50 bg-[#4ADE80]/15 text-[#4ADE80]" : "border-[#A8A29E]/40 bg-[#1B1813] text-[#A8A29E] hover:border-[#D4AF37]"}`}
+                        >
+                          {pr.isActive ? "✓ En tienda" : "Oculto en tienda"}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2 border-t border-[#2E2820] pt-2.5 text-[11.5px]">
+                      <button type="button" disabled={!canEdit} onClick={() => openEditDrawer(pr)} className={`rounded-full border border-[#D4AF37]/50 px-3 py-1 text-[#D4AF37] disabled:opacity-40 ${FOCUS}`}>
+                        Editar / Sub-SKUs
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => setAvailModalProdId(pr.id)}
+                        className={`rounded-full border border-[#2E2820] px-3 py-1 text-[#F5F1E6] hover:border-[#D4AF37] disabled:opacity-40 ${FOCUS}`}
+                      >
+                        Disponible ({activeSkus}/{totalSkus})
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
