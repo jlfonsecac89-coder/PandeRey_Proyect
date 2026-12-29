@@ -7,7 +7,14 @@ let client: S3Client | null = null;
 
 export function getS3Client(): S3Client {
   if (!client) {
-    client = new S3Client({ region: REGION });
+    const accessKeyId = process.env.PDR_S3_ACCESS_KEY_ID?.trim();
+    const secretAccessKey = process.env.PDR_S3_SECRET_ACCESS_KEY?.trim();
+    client = new S3Client({
+      region: REGION,
+      ...(accessKeyId && secretAccessKey
+        ? { credentials: { accessKeyId, secretAccessKey } }
+        : {}),
+    });
   }
   return client;
 }

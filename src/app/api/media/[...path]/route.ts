@@ -24,7 +24,8 @@ export async function GET(
         "Cache-Control": "public, max-age=31536000, immutable",
       },
     });
-  } catch {
+  } catch (err) {
+    console.error("[api/media] S3 get error:", key, (err as Error)?.message ?? err);
     return new NextResponse("Not found", { status: 404 });
   }
 }
