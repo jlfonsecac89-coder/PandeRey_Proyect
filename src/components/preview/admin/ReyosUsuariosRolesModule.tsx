@@ -4,6 +4,12 @@ import { useMemo, useState } from "react";
 import { AdminStatusBadge } from "@/components/preview/admin/AdminStatusBadge";
 import type { DemoStaffUser } from "@/components/preview/admin/Reyos2SecondaryModules";
 import {
+  createStaffUserAction,
+  resetStaffUserPasswordAction,
+  toggleStaffUserActiveAction,
+  updateStaffUserRoleAction,
+} from "@/lib/reyos/actions";
+import {
   ROLE_MODULE_GROUPS,
   normalizeRoleMatrix,
   validateUserRoleAssignment,
@@ -67,8 +73,17 @@ export function ReyosUsuariosRolesModule({
   const [newEmail, setNewEmail] = useState("");
   const [newRole, setNewRole] = useState<string>("Operaciones");
   const [newStore, setNewStore] = useState("San Diego 699");
+  const [newPassword, setNewPassword] = useState("");
+  const [newMustChange, setNewMustChange] = useState(true);
+  const [userBusy, setUserBusy] = useState(false);
+  const [pwModalEmail, setPwModalEmail] = useState<string | null>(null);
+  const [pwModalValue, setPwModalValue] = useState("");
+  const [pwModalMustChange, setPwModalMustChange] = useState(true);
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState<string>("Todos");
+
+  const generateStrongTempPassword = () =>
+    `Pdr${Math.random().toString(36).slice(2, 6).toUpperCase()}${Math.floor(1000 + Math.random() * 9000)}`;
 
   // Editor de roles (crear o editar existente)
   const [selectedRoleId, setSelectedRoleId] = useState<string>(customRoles[0]?.id ?? "new");
@@ -202,7 +217,7 @@ export function ReyosUsuariosRolesModule({
     }
   };
 
-  const handleReassignUserRole = (user: DemoStaffUser, nextRole: string) => {
+  const handleReassignUserRole = async (user: DemoStaffUser, nextRole: string) => {
     const targetIsProtected =
       user.role === "Administrador" ||
       user.role === "Superadmin" ||
@@ -217,6 +232,13 @@ export function ReyosUsuariosRolesModule({
       return;
     }
     setRbacError(null);
+    if (onPersistRole) {
+      const res = await updateStaffUserRoleAction({ email: user.email, roleLabel: nextRole });
+      if (!res.ok) {
+        setRbacError(res.error ?? "No se pudo actualizar el rol.");
+        return;
+      }
+    }
     setStaffUsers((prev) => prev.map((u) => (u.email === user.email ? { ...u, role: nextRole } : u)));
     logAudit("Usuarios y Roles", "Asignó rol a usuario", `${user.email}: ${user.role}`, nextRole);
     setFeedback(`Rol de ${user.name} actualizado a ${nextRole}.`);
@@ -311,14 +333,24 @@ export function ReyosUsuariosRolesModule({
                 <input aria-label="Nombre usuario" placeholder="Nombre completo *" value={newName} onChange={(e) => setNewName(e.target.value)} className={INPUT} />
               </div>
               <div>
-                <label className="mb-1 block text-[#B2A996]">Email *</label>
-                <input aria-label="Email usuario" placeholder="correo@panderey.cl *" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={INPUT} />
+                <label className="mb-1 block text-[#B2A996]">Usuario de ingreso (sin @) o Email *</label>
+                <input
+                  aria-label="Usuario o email"
+                  placeholder="ej. caja1 o obrador (sin @)"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  className={INPUT}
+                />
+                <p className="mt-1 text-[10.5px] text-[#A8A29E]">
+                  Si escribes solo el usuario (ej. <code>caja1</code>), ingresará con ese usuario en <code>/admin-login</code>.
+                </p>
               </div>
               <div>
                 <label className="mb-1 block text-[#B2A996]">Rol asignado</label>
                 <select aria-label="Rol usuario" value={newRole} onChange={(e) => setNewRole(e.target.value)} className={INPUT}>
                   <option value="Operaciones">Operaciones</option>
                   <option value="Marketing">Marketing</option>
+                  <option value="Repartidor">Repartidor</option>
                   <option value="Gerente">Gerente (Protegido)</option>
                   <option value="Superadmin">Superadmin (Protegido)</option>
                   {customRoles.map((cr) => (
@@ -326,6 +358,35 @@ export function ReyosUsuariosRolesModule({
                   ))}
                 </select>
               </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-[#B2A996]">Contraseña inicial *</label>
+                  <button
+                    type="button"
+                    onClick={() => setNewPassword(generateStrongTempPassword())}
+                    className="text-[11px] font-medium text-[#D4AF37] hover:underline"
+                  >
+                    Generar segura
+                  </button>
+                </div>
+                <input
+                  aria-label="Contraseña inicial"
+                  type="text"
+                  placeholder="Mín. 10 caracteres, letras y números"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className={INPUT}
+                />
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-[11px] text-[#F5F1E6]">
+                <input
+                  type="checkbox"
+                  checked={newMustChange}
+                  onChange={(e) => setNewMustChange(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[#D4AF37]"
+                />
+                <span>Exigir cambio de contraseña en su primer ingreso</span>
+              </label>
               <div>
                 <label className="mb-1 block text-[#B2A996]">Sucursal</label>
                 <select aria-label="Sucursal usuario" value={newStore} onChange={(e) => setNewStore(e.target.value)} className={INPUT}>
@@ -335,8 +396,8 @@ export function ReyosUsuariosRolesModule({
               </div>
               <button
                 type="button"
-                disabled={!newName.trim() || !newEmail.trim()}
-                onClick={() => {
+                disabled={!newName.trim() || !newEmail.trim() || userBusy}
+                onClick={async () => {
                   const isBaseProtected = newRole === "Superadmin" || newRole === "Gerente";
                   const check = isBaseProtected ? validateUserRoleAssignment(rolePreview, newRole) : { ok: canManage };
                   if (!check.ok) {
@@ -345,20 +406,42 @@ export function ReyosUsuariosRolesModule({
                     logAudit("Usuarios y Roles", "Bloqueo RBAC creación usuario", newRole, err);
                     return;
                   }
+                  const chosenPw = newPassword.trim() || generateStrongTempPassword();
                   setRbacError(null);
-                  setStaffUsers((prev) => [
-                    ...prev,
-                    { name: newName.trim(), email: newEmail.trim(), role: newRole, store: newStore, active: true },
-                  ]);
-                  logAudit("Usuarios y Roles", "Creó usuario", "—", `${newName.trim()} (${newRole})`);
-                  setTempPassword(`PR-${Math.random().toString(36).slice(2, 8).toUpperCase()}`);
-                  setNewName("");
-                  setNewEmail("");
-                  setFeedback("Usuario creado y rol asignado correctamente.");
+                  setUserBusy(true);
+                  try {
+                    let finalEmail = newEmail.trim().toLowerCase();
+                    if (onPersistRole) {
+                      const res = await createStaffUserAction({
+                        fullName: newName.trim(),
+                        usernameOrEmail: newEmail.trim(),
+                        roleLabel: newRole,
+                        password: chosenPw,
+                        mustChangePassword: newMustChange,
+                      });
+                      if (!res.ok) {
+                        setRbacError(res.error ?? "No se pudo crear el usuario.");
+                        return;
+                      }
+                      if (res.email) finalEmail = res.email;
+                    }
+                    setStaffUsers((prev) => [
+                      ...prev,
+                      { name: newName.trim(), email: finalEmail, role: newRole, store: newStore, active: true },
+                    ]);
+                    logAudit("Usuarios y Roles", "Creó usuario", "—", `${newName.trim()} (${newRole})`);
+                    setTempPassword(chosenPw);
+                    setNewName("");
+                    setNewEmail("");
+                    setNewPassword("");
+                    setFeedback(`Usuario creado (${finalEmail.split("@")[0]}) y rol asignado correctamente.`);
+                  } finally {
+                    setUserBusy(false);
+                  }
                 }}
                 className={`w-full rounded-full bg-[#D4AF37] px-4 py-2 font-semibold text-[#0B0B0B] disabled:opacity-40 ${FOCUS}`}
               >
-                + Crear usuario y asignar rol
+                {userBusy ? "Creando..." : "+ Crear usuario y asignar rol"}
               </button>
             </div>
           </div>
@@ -414,6 +497,7 @@ export function ReyosUsuariosRolesModule({
                         <option value="Marketing">Marketing</option>
                         <option value="Gerente">Gerente</option>
                         <option value="Superadmin">Superadmin</option>
+                        <option value="Repartidor">Repartidor</option>
                         {customRoles.map((cr) => (
                           <option key={cr.id} value={cr.name}>{cr.name}</option>
                         ))}
@@ -422,8 +506,29 @@ export function ReyosUsuariosRolesModule({
                         type="button"
                         disabled={isProtectedAccount && !isSuperadmin}
                         onClick={() => {
-                          setStaffUsers((prev) => prev.map((x) => (x.email === u.email ? { ...x, active: !x.active } : x)));
-                          logAudit("Usuarios y Roles", "Editó estado usuario", `${u.email}: ${u.active ? "Activo" : "Inactivo"}`, !u.active ? "Activo" : "Inactivo");
+                          setPwModalEmail(u.email);
+                          setPwModalValue(generateStrongTempPassword());
+                          setPwModalMustChange(true);
+                          setRbacError(null);
+                        }}
+                        className="rounded-full border border-[#D4AF37]/50 px-2.5 py-1 text-[11px] text-[#D4AF37] hover:bg-[#D4AF37]/10 disabled:opacity-40"
+                      >
+                        Cambiar clave
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isProtectedAccount && !isSuperadmin}
+                        onClick={async () => {
+                          const nextActive = !u.active;
+                          if (onPersistRole) {
+                            const res = await toggleStaffUserActiveAction({ email: u.email, active: nextActive });
+                            if (!res.ok) {
+                              setRbacError(res.error ?? "No se pudo cambiar el estado.");
+                              return;
+                            }
+                          }
+                          setStaffUsers((prev) => prev.map((x) => (x.email === u.email ? { ...x, active: nextActive } : x)));
+                          logAudit("Usuarios y Roles", "Editó estado usuario", `${u.email}: ${u.active ? "Activo" : "Inactivo"}`, nextActive ? "Activo" : "Inactivo");
                         }}
                         className="disabled:opacity-50"
                       >
@@ -434,6 +539,75 @@ export function ReyosUsuariosRolesModule({
                 );
               })}
             </div>
+
+            {pwModalEmail && (
+              <div className="mt-3 rounded-xl border border-[#D4AF37]/50 bg-[#1B1813] p-4 text-xs space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-[#D4AF37]">Cambiar contraseña de {pwModalEmail}</p>
+                  <button type="button" onClick={() => setPwModalEmail(null)} className="text-[#A8A29E] hover:text-[#FFFFFF]">✕</button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    type="text"
+                    value={pwModalValue}
+                    onChange={(e) => setPwModalValue(e.target.value)}
+                    placeholder="Nueva contraseña (mín. 10 chars, letras y números)"
+                    className={`${INPUT} flex-1 min-w-[220px]`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPwModalValue(generateStrongTempPassword())}
+                    className="rounded-lg border border-[#D4AF37]/50 px-3 py-1.5 text-[#D4AF37]"
+                  >
+                    Generar
+                  </button>
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-[11px] text-[#F5F1E6]">
+                  <input
+                    type="checkbox"
+                    checked={pwModalMustChange}
+                    onChange={(e) => setPwModalMustChange(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-[#D4AF37]"
+                  />
+                  <span>Exigir que cambie su contraseña en el próximo ingreso</span>
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={userBusy || !pwModalValue.trim()}
+                    onClick={async () => {
+                      setUserBusy(true);
+                      setRbacError(null);
+                      try {
+                        if (onPersistRole) {
+                          const res = await resetStaffUserPasswordAction({
+                            email: pwModalEmail,
+                            newPassword: pwModalValue.trim(),
+                            mustChangePassword: pwModalMustChange,
+                          });
+                          if (!res.ok) {
+                            setRbacError(res.error ?? "No se pudo cambiar la contraseña.");
+                            return;
+                          }
+                        }
+                        setTempPassword(pwModalValue.trim());
+                        setFeedback(`Contraseña de ${pwModalEmail} actualizada.`);
+                        logAudit("Usuarios y Roles", "Cambió contraseña", pwModalEmail, pwModalMustChange ? "Cambio obligatorio activo" : "Directa");
+                        setPwModalEmail(null);
+                      } finally {
+                        setUserBusy(false);
+                      }
+                    }}
+                    className="rounded-full bg-[#D4AF37] px-4 py-1.5 font-semibold text-[#0B0B0B] disabled:opacity-40"
+                  >
+                    {userBusy ? "Guardando..." : "Guardar contraseña"}
+                  </button>
+                  <button type="button" onClick={() => setPwModalEmail(null)} className="rounded-full border border-[#2E2820] px-4 py-1.5 text-[#F5F1E6]">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
